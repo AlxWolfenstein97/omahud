@@ -67,10 +67,20 @@ mkdir -p "$hooks" "$state" "$HOME/.config/MangoHud"
 # --- marketplace consent: Appearance menu / theme-set hook are opt-in -----------
 # Quiet Service must not write user config unless previously armed.
 # Interactive asks; --with-style-menu / --with-theme-hook / --arm-all force.
-# Existing hook/menu from older installs grandfather into armed-*.
+# Only a hook we own grandfathers into armed-*; a foreign file with our name is
+# never treated as ours and is backed up before any replacement.
+
+hook_is_ours() {
+  local f="$1"
+  [[ -f $f ]] || return 1
+  grep -qF 'omahud:managed-hook' "$f" 2>/dev/null && return 0
+  # Hooks from releases before the marker.
+  grep -qE 'OMAHUD_PLUGIN_DIR|omahud-sync' "$f" 2>/dev/null
+}
+
 arm_theme_hook=0
 arm_style_menu=0
-[[ -f $hooks/omahud ]] && arm_theme_hook=1
+hook_is_ours "$hooks/omahud" && arm_theme_hook=1
 menu_file="${menu_file:-$HOME/.config/omarchy/extensions/omarchy-menu.jsonc}"
 [[ -f $menu_file ]] && grep -qF '// omahud:start' "$menu_file" && arm_style_menu=1
 (( with_theme_hook || arm_all )) && arm_theme_hook=1
@@ -199,7 +209,7 @@ fi
 # Prefer OmaHud over a *legacy OmaHud* full-file mangohud theme hook only.
 # Never delete an unrelated user hook that happens to share the name.
 if [[ -f $hooks/mangohud ]]; then
-  if grep -qiE 'omahud|OMAHUD|io\.github\.alxwolfenstein97\.omahud|omahud-sync' \
+  if grep -qE 'OMAHUD_PLUGIN_DIR|omahud-sync|io\.github\.alxwolfenstein97\.omahud' \
     "$hooks/mangohud" 2>/dev/null; then
     rm -f "$hooks/mangohud"
     note "removed legacy OmaHud mangohud hook"
@@ -208,10 +218,16 @@ if [[ -f $hooks/mangohud ]]; then
   fi
 fi
 if (( arm_theme_hook )); then
+  if [[ -f $hooks/omahud ]] && ! hook_is_ours "$hooks/omahud"; then
+    backup="$hooks/omahud.pre-omahud.$(date +%Y%m%d%H%M%S)"
+    cp -p "$hooks/omahud" "$backup"
+    note "backed up foreign hook → $backup"
+  fi
   install -m 755 "$here/omarchy/theme-set-hook" "$hooks/omahud"
   note "hook: $hooks/omahud"
 else
-  rm -f "$hooks/omahud"
+  # Disarmed: drop our old hook, but never delete a file someone else wrote.
+  if hook_is_ours "$hooks/omahud"; then rm -f "$hooks/omahud"; fi
   note "theme-set hook skipped — run: $here/tools/install-theme-hook.sh"
 fi
 

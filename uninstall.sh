@@ -21,6 +21,15 @@ menu_lock="$HOME/.local/state/omarchy/style-extenders/menu.lock"
 
 note() { printf 'omahud: %s\n' "$1"; }
 
+# A theme-set hook is ours only when it carries our marker (or the signature of
+# a pre-marker release). Same-named files from other projects are left alone.
+hook_is_ours() {
+  local f="$1"
+  [[ -f $f ]] || return 1
+  grep -qF 'omahud:managed-hook' "$f" 2>/dev/null && return 0
+  grep -qE 'OMAHUD_PLUGIN_DIR|omahud-sync' "$f" 2>/dev/null
+}
+
 try_pkg_drop() {
   # Best-effort: drop packages we may have pulled. If something else still
   # needs them, pacman refuses and we leave them — that is fine.
@@ -96,9 +105,13 @@ mkdir -p "$(dirname "$menu_lock")"
   flock 9
   "$here/bin/omahud" uninstall-menu 2>/dev/null || true
 ) 9>"$menu_lock"
-rm -f "$hooks/omahud"
+if hook_is_ours "$hooks/omahud"; then
+  rm -f "$hooks/omahud"
+  note "removed theme-set hook"
+elif [[ -f $hooks/omahud ]]; then
+  note "keeping $hooks/omahud (not an OmaHud hook)"
+fi
 rm -f "$state/armed-theme-hook" "$state/armed-style-menu"
-note "removed theme-set hook"
 
 # Remember packages *this* install pulled before wiping state.
 mapfile -t pkgs_we_pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/null || true)

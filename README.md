@@ -258,6 +258,12 @@ Quiet Service install (`--quiet`): restores already-armed wiring only. Deps + me
 family `arm-all-family.sh`. Menu written only if `// omahud:start` markers are
 missing; also scrubs orphan Extender rows for siblings removed without `uninstall.sh`.
 
+Theme-set hooks are ownership-marked (`# omahud:managed-hook v1`). A same-named
+hook from another project is never mistaken for ours: the installer backs it up
+to `omahud.pre-omahud.<timestamp>` before replacing it, and uninstall leaves it
+in place. Only a marked hook (or a pre-marker OmaHud hook) is replaced or
+removed.
+
 **Full wipe** — one shot (`--yes` skips pkg Y/n, ledger-only drops of packages this install recorded pulling (may fail and stay if something else still needs them — e.g. Goverlay after Pillow), and removes the plugin).
 MangoHud / Goverlay stay — we never pulled them:
 

@@ -1,4 +1,5 @@
 #!/bin/bash
+# omahud:managed-hook v1 — OmaHud owns this file and may replace it.
 # omahud theme-set hook — retint MangoHud colors to match the desktop theme.
 # Layout / metrics / keybinds in MangoHud.conf are left alone.
 set -uo pipefail

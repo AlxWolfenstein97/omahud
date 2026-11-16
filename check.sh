@@ -77,4 +77,13 @@ grep -q 'gpu_stats' "$tmp/MangoHud/MangoHud.conf" && pass "metrics after clear" 
 
 omarchy plugin validate "$here" && pass "omarchy plugin validate" || bad "validate"
 
+# Hook ownership: a foreign file named `omahud` must never be replaced or
+# removed as if it were ours (HANCORE-linux #14121).
+[[ $(grep -c 'omahud:managed-hook' "$here/omarchy/theme-set-hook") -eq 1 ]] \
+  && pass "hook ownership marker" || bad "hook ownership marker missing"
+grep -q 'hook_is_ours' "$here/install.sh" "$here/uninstall.sh" \
+  && pass "hook ownership checks wired" || bad "hook ownership checks missing"
+grep -q 'backed up foreign hook' "$here/install.sh" \
+  && pass "foreign hook backup" || bad "foreign hook backup missing"
+
 printf 'omahud check: all good\n'

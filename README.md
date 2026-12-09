@@ -78,7 +78,12 @@ loading it (often chained with gamemode / gamescope / other Steam launch
 options), Lutris wiring outside Steam, and so on. That is why we **do not pull**
 `mangohud` or `goverlay` (same idea as OmaOBS not pulling OBS). Optional if you
 already run Mango; this plugin is the same deal.
-OmaHud only pulls **Pillow** for the Appearance carousel.
+OmaHud only pulls **Pillow** for the Appearance carousel. For the overlay itself,
+Omarchy 4.6 already has the official path: `omarchy-install-gaming-tools`
+installs `mangohud`, `gamescope` and `gamemode` (`lib32-mangohud` on x86), adds
+you to the `gamemode` group, and prints the launch options. OmaHud does not
+duplicate that installer; run it first, shape your layout in Goverlay if you
+want, then use OmaHud for paint only.
 
 [Goverlay](https://github.com/benjamimgois/goverlay) is still the sane place to
 shape metrics/layout so you are not hand-editing the conf. This section is so

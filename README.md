@@ -38,7 +38,7 @@ marketplace notes live in [Chroma](https://github.com/AlxWolfenstein97/chroma).
 | Snappy pickers | Mockups warm in parallel across CPU cores and **skip tiles whose `colors.toml` (and layout version) haven’t changed** — reopen is near-instant. On par with Omarchy’s stock Appearance carousels. |
 
 The applied conf *is* your real MangoHud file — only the paint moves. Picker art
-traces a PasCube / middle-left metrics silhouette (True Theme Vibe), same idea as
+traces a themed PasCube / middle-left metrics scene (True Theme Vibe), same idea as
 [OmaOBS](https://github.com/AlxWolfenstein97/omaobs) / [OmaBoot](https://github.com/AlxWolfenstein97/omaboot).
 
 ### Why a picker if `theme-set` already syncs?
@@ -110,14 +110,17 @@ if you only want the global conf touched.
 
 MangoHud has no theme format to draw from — only a conf. We do not ask theme
 authors for HUD screenshots. One live PasCube capture locks the metrics
-silhouette; Pillow recolors that panel from every `colors.toml`.
+silhouette; Pillow redraws that panel and scene from every `colors.toml`, so
+each tile looks like that theme's game rather than the same grey frame.
 
 **How it was done**
 
 1. Capture live `mangohud pascube` with the user’s middle-left Goverlay layout
-   (**Hackerman** colors).
+   (**Hackerman** colors, MangoHud 0.8 row order: GPU → CPU → VRAM → RAM →
+   engine/FPS).
 2. Trace that chrome in `lib/omahud.py` (SAFE_X / SAFE_Y inset), then recolor
-   from each theme’s MangoHud color map.
+   the HUD from each theme’s MangoHud color map and tint the PasCube
+   field/floor/cube from the theme background, foreground and accent.
 3. Light themes get a near-opaque panel + contrast boost on the **tile only** so
    Latte pastels stay readable in the carousel; dark themes keep the raw palette.
    Apply always uses the raw `colors.toml` map.
@@ -296,7 +299,8 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/check.sh
 
 - **Layout reference:** [`reference-mangohud-pascube.png`](reference-mangohud-pascube.png)
   — live `mangohud pascube` with the user’s middle-left metrics layout
-  (**Hackerman** colors). Mockups trace that 3-col panel + frametime graph.
+  (**Hackerman** colors, MangoHud 0.8 row order). Mockups trace that 3-col
+  panel + frametime graph and tint the surrounding scene from each theme.
 - Sibling extenders: [OmaOBS](https://github.com/AlxWolfenstein97/omaobs),
   [OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
   [OmaBoot](https://github.com/AlxWolfenstein97/omaboot),

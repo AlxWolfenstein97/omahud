@@ -57,8 +57,11 @@ ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
 HEX_RE = re.compile(r"^#?[0-9A-Fa-f]{6}$")
-MOCKUP_LAYOUT_VERSION = "7"
+MOCKUP_LAYOUT_VERSION = "9"
 MOCKUP_SIZE = (1536, 864)
+# Tint the PasCube field/cube from each palette so carousel tiles look like their
+# own game instead of the same grey void with differently coloured HUD text.
+MOCKUP_SCENE = "theme"
 # omarchy-menu-images serves 1536×864 then crops ~8% sides into the Appearance tile —
 # keep the HUD panel inside this inset or labels get chopped.
 SAFE_X = 120
@@ -302,6 +305,7 @@ def palette_from_theme(slug: str) -> dict[str, str]:
         "_red": red,
         "_cyan": cyan,
         "_magenta": magenta,
+        "_darker": parse_hex(raw.get("darker_background", raw.get("dark_background", "")), "#11111b"),
         "_slug": slugify(slug),
         "_name": pretty_name(slug),
     }
@@ -710,43 +714,89 @@ def _triple_rgbs(value: str) -> tuple[tuple[int, int, int], tuple[int, int, int]
     return _rgb_strip(parts[0]), _rgb_strip(parts[1]), _rgb_strip(parts[2])
 
 
-def render_mockup(palette: dict[str, str], dest: Path, size: tuple[int, int] = MOCKUP_SIZE) -> Path:
+def _scene_colors(palette: dict[str, str], themed: bool) -> dict[str, tuple[int, int, int]]:
+    """Neutral PasCube-grey field, or the same scene tinted from the theme.
+
+    Themed keeps the cube silhouette but lights it from the palette: a darker
+    field, a floor between background and field, and an accent-rimmed cube. It
+    gives each carousel tile its own game backdrop without turning the HUD into
+    the only colored thing on a grey field.
+    """
+    if not themed:
+        return {
+            "field": (55, 55, 58),
+            "floor": (48, 48, 50),
+            "grid": (42, 42, 44),
+            "cube_top": (210, 210, 212),
+            "cube_left": (150, 150, 152),
+            "cube_right": (120, 120, 122),
+            "cube_edge": (170, 170, 172),
+            "title": (220, 220, 220),
+        }
+    bg = _rgb_strip(palette["_bg"])
+    darker = _rgb_strip(palette["_darker"])
+    fg = _rgb_strip(palette["_fg"])
+    accent = _rgb_strip(palette["_accent"])
+    field = _blend((0, 0, 0), darker, 0.18)
+    floor = _blend(bg, field, 0.45)
+    return {
+        "field": field,
+        "floor": floor,
+        "grid": _blend(floor, fg, 0.10),
+        "cube_top": _blend(fg, accent, 0.35),
+        "cube_left": _blend(bg, fg, 0.12),
+        "cube_right": _blend(darker, bg, 0.35),
+        "cube_edge": _blend(accent, field, 0.15),
+        "title": fg,
+    }
+
+
+def render_mockup(
+    palette: dict[str, str],
+    dest: Path,
+    size: tuple[int, int] = MOCKUP_SIZE,
+    *,
+    scene: str = MOCKUP_SCENE,
+) -> Path:
     """True Theme Vibe HUD — middle-left 3-col panel matching the PasCube reference.
 
-    Traces the user's Goverlay metrics silhouette (GPU/VRAM/CPU/RAM/engine/FPS +
+    Traces the user's Goverlay metrics silhouette (GPU/CPU/VRAM/RAM/engine/FPS +
     frametime graph), not a live capture. Colors come from colors.toml via the
     same MangoHud key map as apply_theme. Panel stays inside SAFE_X/SAFE_Y so the
-    Appearance carousel crop does not chop labels. Light themes keep a near-opaque
-    panel and contrast-boost weak accents for the tile only; dark themes keep
-    the raw palette with a lighter outline so they stay closer to live HUD.
+    Appearance carousel crop does not chop labels. The game field and cube are
+    tinted from the theme too, so every tile reads as that palette's scene; the
+    HUD panel keeps a blend of the theme background for contrast. Light themes
+    keep a near-opaque panel and contrast-boost weak accents for the tile only;
+    dark themes keep the raw palette with a lighter outline so they stay closer
+    to a live HUD.
     """
     w, h = size
-    # Neutral “game” viewport (PasCube-ish gray), so palette reads on the HUD only
-    field = (55, 55, 58)
-    floor = (48, 48, 50)
+    colors = _scene_colors(palette, themed=(scene == "theme"))
+    field = colors["field"]
+    floor = colors["floor"]
     img = Image.new("RGB", (w, h), field)
     draw = ImageDraw.Draw(img)
     # floor plane + faint grid
     horizon = int(h * 0.58)
     draw.rectangle((0, horizon, w, h), fill=floor)
     for i in range(0, w, 48):
-        draw.line((i, horizon, i + (i - w // 2) // 8, h), fill=(42, 42, 44))
+        draw.line((i, horizon, i + (i - w // 2) // 8, h), fill=colors["grid"])
     for j in range(horizon, h, 36):
-        draw.line((0, j, w, j), fill=(42, 42, 44))
+        draw.line((0, j, w, j), fill=colors["grid"])
     # simple cube stand-in (center)
     cx, cy = w // 2, int(h * 0.48)
     cube = [(cx - 90, cy), (cx, cy - 55), (cx + 90, cy), (cx, cy + 55)]
-    draw.polygon(cube, fill=(210, 210, 212), outline=(170, 170, 172))
+    draw.polygon(cube, fill=colors["cube_top"], outline=colors["cube_edge"])
     draw.polygon(
         [(cx - 90, cy), (cx, cy + 55), (cx, cy + 95), (cx - 90, cy + 40)],
-        fill=(150, 150, 152),
+        fill=colors["cube_left"],
     )
     draw.polygon(
         [(cx + 90, cy), (cx, cy + 55), (cx, cy + 95), (cx + 90, cy + 40)],
-        fill=(120, 120, 122),
+        fill=colors["cube_right"],
     )
     title_font = try_ui_font(22)
-    draw.text((cx - 95, SAFE_Y), "PasCube Benchmark", font=title_font, fill=(220, 220, 220))
+    draw.text((cx - 95, SAFE_Y), "PasCube Benchmark", font=title_font, fill=colors["title"])
 
     panel_bg = _rgb_strip(palette["background_color"])
     light_panel = _luma(panel_bg) >= MOCKUP_LIGHT_LUMA
@@ -785,10 +835,12 @@ def render_mockup(palette: dict[str, str], dest: Path, size: tuple[int, int] = M
     y = panel_y + 14
     row_h = 36
 
+    # MangoHud 0.8 renders the stat rows GPU, CPU, VRAM, RAM; trace that order
+    # so the tile keeps matching a live capture (older builds put VRAM before CPU).
     rows: list[tuple[str, tuple[int, int, int], str, tuple[int, int, int], str, tuple[int, int, int]]] = [
         ("GPU", gpu, "34%", load_mid, "42°C", text),
-        ("VRAM", vram, "1.6 GiB", text, "", text),
         ("CPU", cpu, "5%", text, "43°C", text),
+        ("VRAM", vram, "1.6 GiB", text, "", text),
         ("RAM", ram, "5.9 GiB", text, "", text),
         ("VULKAN", engine, "60 FPS", fps_hi, "16.7 ms", text),
     ]
@@ -825,15 +877,19 @@ def render_mockup(palette: dict[str, str], dest: Path, size: tuple[int, int] = M
         heavy_outline=light_panel,
     )
 
-    # Badge sits on the dark floor — always use light ink + dark outline.
+    # Badge sits on the floor — pick ink that survives both dark and light scans.
     badge = f"{palette['_name']} · MangoHud colors · layout yours"
+    if _luma(floor) > 140:
+        badge_ink, badge_edge = (24, 24, 28), (236, 236, 240)
+    else:
+        badge_ink, badge_edge = (230, 230, 232), (20, 20, 22)
     _draw_hud_text(
         draw,
         (SAFE_X, h - SAFE_Y + 8),
         badge,
         font=font_sm,
-        fill=(230, 230, 232),
-        outline=(20, 20, 22),
+        fill=badge_ink,
+        outline=badge_edge,
         heavy_outline=False,
     )
 

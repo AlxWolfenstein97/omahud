@@ -9,6 +9,7 @@ export OMAHUD_HOME="$tmp"
 export OMAHUD_STATE_DIR="$tmp/state"
 export OMAHUD_CACHE_DIR="$tmp/cache"
 export OMAHUD_MANGOHUD_CONF="$tmp/MangoHud/MangoHud.conf"
+real_omarchy="${OMARCHY_PATH:-/usr/share/omarchy}"
 export OMARCHY_PATH="$tmp/omarchy"
 mkdir -p "$tmp/MangoHud" "$tmp/.config/omarchy/themes/fixture" "$tmp/state" "$tmp/cache"
 mkdir -p "$tmp/.config/omarchy/extensions"
@@ -105,29 +106,48 @@ grep -qx 'stock-ok' <<<"$listed" && pass "stock theme listed" || bad "stock them
 grep -qx 'user-arm-only' <<<"$listed" && pass "user hardware theme kept" || bad "user hardware theme kept"
 grep -qx 'arm-only' <<<"$listed" && bad "stock hardware theme hidden" || pass "stock hardware theme hidden"
 
-# No conf yet: OmaHud writes the Omarchy top-left starter once, then only
-# retints it. Editing the starter must survive later theme switches, and clear
-# must restore the starter's neutral colors without deleting the layout.
-export OMAHUD_MANGOHUD_CONF="$tmp/starter/MangoHud.conf"
-export OMAHUD_STATE_DIR="$tmp/starter-state"
-export OMAHUD_CACHE_DIR="$tmp/starter-cache"
+# An existing conf with only some color keys: those are rewritten in place,
+# the rest land in OmaHud's marked block, and clear puts it all back.
+grep -q '^# >>> omahud' "$tmp/MangoHud/MangoHud.conf" \
+  && bad "block left after clear" || pass "clear removes the color block"
+
+# No conf yet: OmaHud writes colors only, so MangoHud keeps its default
+# layout. User edits survive theme switches; clear deletes a conf it made
+# only when nothing of the user's is left in it.
+export OMAHUD_MANGOHUD_CONF="$tmp/fresh/MangoHud.conf"
+export OMAHUD_STATE_DIR="$tmp/fresh-state"
+export OMAHUD_CACHE_DIR="$tmp/fresh-cache"
 "$here/bin/omahud" set fixture --quiet
-[[ -f $tmp/starter/MangoHud.conf ]] && pass "starter conf created" || bad "starter conf created"
-grep -q '^position=top-left' "$tmp/starter/MangoHud.conf" \
-  && pass "starter top-left" || bad "starter top-left"
-grep -q '^core_load' "$tmp/starter/MangoHud.conf" \
-  && pass "starter core rows" || bad "starter core rows"
-grep -q '^gpu_color=00FF00' "$tmp/starter/MangoHud.conf" \
-  && pass "starter themed" || bad "starter themed"
-printf 'custom_flag=1\n' >>"$tmp/starter/MangoHud.conf"
+conf="$tmp/fresh/MangoHud.conf"
+[[ -f $conf ]] && pass "colors-only conf created" || bad "colors-only conf created"
+grep -qvE '^(#|$)|_color=' "$conf" \
+  && bad "colors-only conf holds layout ($(grep -vE '^(#|$)|_color=' "$conf" | head -1))" \
+  || pass "colors-only conf has no layout"
+grep -q '^gpu_color=00FF00' "$conf" && pass "fresh conf themed" || bad "fresh conf themed"
 "$here/bin/omahud" set fixture --quiet
-grep -q '^custom_flag=1' "$tmp/starter/MangoHud.conf" \
-  && pass "starter edits kept" || bad "starter edits kept"
+[[ $(grep -c '^# >>> omahud' "$conf") -eq 1 ]] && pass "one block after re-apply" || bad "one block after re-apply"
 "$here/bin/omahud" clear --quiet
-grep -q '^position=top-left' "$tmp/starter/MangoHud.conf" \
-  && pass "clear keeps starter layout" || bad "clear keeps starter layout"
-grep -q '^background_color=000000' "$tmp/starter/MangoHud.conf" \
-  && pass "clear restores starter colors" || bad "clear restores starter colors"
+[[ ! -e $conf ]] && pass "clear removes the conf it created" || bad "clear removes the conf it created"
+"$here/bin/omahud" set fixture --quiet
+printf 'position=top-right\n' >>"$conf"
+"$here/bin/omahud" set fixture --quiet
+grep -q '^position=top-right' "$conf" && pass "user edit kept" || bad "user edit kept"
+"$here/bin/omahud" clear --quiet
+[[ -f $conf ]] && grep -q '^position=top-right' "$conf" && ! grep -q '_color=' "$conf" \
+  && pass "clear keeps user edits, drops colors" || bad "clear keeps user edits, drops colors"
+
+# Catppuccin calibration: stock Catppuccin must map to the slots Catppuccin's
+# own MangoHud port uses (GPU green, CPU blue, RAM pink, engine red, frametime
+# green, load ramps text → peach → red; VRAM cyan has no official slot).
+# This is the check that replaces eyeballing.
+if [[ -f $real_omarchy/themes/catppuccin/colors.toml ]]; then
+  got=$(OMARCHY_PATH="$real_omarchy" "$here/bin/omahud" show catppuccin 2>/dev/null)
+  for want in background_color=1E1E2E text_color=CDD6F4 gpu_color=A6E3A1 cpu_color=89B4FA \
+              ram_color=F5C2E7 vram_color=94E2D5 engine_color=F38BA8 frametime_color=A6E3A1 \
+              gpu_load_color=CDD6F4,F6B6AB,F38BA8 fps_color=F38BA8,F9E2AF,A6E3A1; do
+    grep -qix "$want" <<<"$got" && pass "catppuccin $want" || bad "catppuccin $want (got: $(grep -i "^${want%%=*}=" <<<"$got"))"
+  done
+fi
 
 omarchy plugin validate "$here" && pass "omarchy plugin validate" || bad "validate"
 

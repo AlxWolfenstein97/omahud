@@ -2,7 +2,7 @@
 #
 # Menu, theme-set hook, cache/state. Restores MangoHud color backup via
 # `omahud clear` while colors.bak still exists. Optional pkg drop in this TTY
-# (this TTY). Uninstall does not delete a starter layout or touch metrics
+# (this TTY). Uninstall never touches metrics or layout
 # beyond the color restore.
 #
 set -euo pipefail

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OmaHud — Omarchy palettes → MangoHud, with a starter top-left layout.
+"""OmaHud — Omarchy palettes → MangoHud colors (layout stays MangoHud's or yours).
 
 Discovers every theme with a colors.toml. If no MangoHud.conf exists yet,
 writes one Omarchy-style top-left config (GPU/CPU/VRAM/RAM/FPS + per-core
@@ -21,7 +21,6 @@ import tempfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
 
 
@@ -59,21 +58,19 @@ ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
 HEX_RE = re.compile(r"^#?[0-9A-Fa-f]{6}$")
-MOCKUP_LAYOUT_VERSION = "10"
+MOCKUP_LAYOUT_VERSION = "11"
 MOCKUP_SIZE = (1536, 864)
-# Tint the PasCube field/cube from each palette so carousel tiles look like their
+# Tint the field/cube from each palette so carousel tiles look like their
 # own game instead of the same grey void with differently coloured HUD text.
 MOCKUP_SCENE = "theme"
-MOCKUP_CORE_LOADS = (12, 25, 38, 51, 17, 30, 43, 9)
 # omarchy-menu-images serves 1536×864 then crops ~8% sides into the Appearance tile —
 # keep the HUD panel inside this inset or labels get chopped.
 SAFE_X = 144
 SAFE_Y = 64
-# Starter layout is a top-left panel with a frametime strip. The mockup uses the
-# same silhouette so carousel tiles match the config OmaHud writes when none
-# exists. Light themes keep more of the theme panel so dark ink stays readable
+# The mockup draws MangoHud's default top-left HUD, which is what a
+# colors-only conf shows. Light themes keep more of the theme panel so dark ink stays readable
 # (flat 0.55·bg+0.45·dark-field muddies Latte).
-MOCKUP_BG_ALPHA = 0.6
+MOCKUP_BG_ALPHA = 0.5
 MOCKUP_BG_ALPHA_LIGHT = 0.95
 MOCKUP_LIGHT_LUMA = 160.0
 # Pillow mockups lack MangoHud's AA + live outline; on *light* panels only, pull
@@ -82,8 +79,7 @@ MOCKUP_LIGHT_LUMA = 160.0
 MOCKUP_MIN_CONTRAST = 4.5
 # Keys we may retint. Multi-value keys use comma-separated RRGGBB lists.
 # Existing confs only get their color keys rewritten — never inject metrics,
-# layout or keybinds. The generated starter is the one exception, and only
-# when there is no MangoHud.conf at all.
+# layout or keybinds; keys a conf lacks go into OmaHud's marked block.
 COLOR_KEYS_SINGLE = (
     "background_color",
     "text_color",
@@ -350,88 +346,22 @@ def palette_from_theme(slug: str) -> dict[str, str]:
     }
 
 
-# Omarchy top-left starter layout. Written only when ~/.config/MangoHud has no
-# conf yet; after that the file belongs to the user and OmaHud is paint-only.
-STARTER_MARKER = "omahud:starter-layout"
-STARTER_BASELINE = {
-    "background_color": "000000",
-    "text_color": "FFFFFF",
-    "text_outline_color": "000000",
-    "gpu_color": "00FF00",
-    "gpu_load_color": "FFFFFF,FFAA00,FF0000",
-    "vram_color": "00FFFF",
-    "cpu_color": "4488FF",
-    "cpu_load_color": "FFFFFF,FFAA00,FF0000",
-    "ram_color": "FF00FF",
-    "frametime_color": "00FF00",
-    "fps_color": "FF0000,FFFF00,00FF00",
-}
-STARTER_CONF = """# OmaHud starter layout — Omarchy top-left HUD
-# Written once because MangoHud.conf was missing. Edit it freely; OmaHud
-# only rewrites the *_color keys below on later theme switches.
-legacy_layout=0
-position=top-left
-background_alpha=0.6
-font_size=20
-gpu_stats
-gpu_temp
-gpu_load_change
-gpu_load_value=60,90
-gpu_color={gpu_color}
-gpu_load_color={gpu_load_color}
-cpu_stats
-cpu_temp
-cpu_load_change
-cpu_load_value=60,90
-cpu_color={cpu_color}
-cpu_load_color={cpu_load_color}
-core_load
-core_bars
-vram
-vram_color={vram_color}
-ram
-ram_color={ram_color}
-fps
-fps_color_change
-fps_value=30,60
-fps_color={fps_color}
-frame_timing
-frametime_color={frametime_color}
-background_color={background_color}
-text_color={text_color}
-text_outline_color={text_outline_color}
-"""
+# Colors the user's conf lacks go into one marked block at the end, so every
+# conf (or none at all) gets the full palette without OmaHud adding layout:
+# MangoHud keeps its own default layout or the user's. Keys the conf already
+# has are rewritten in place instead.
+BLOCK_START = "# >>> omahud: theme colors this conf did not set (managed, rewritten on theme switch) >>>"
+BLOCK_END = "# <<< omahud <<<"
+BLOCK_KEYS = COLOR_KEYS_SINGLE + ("gpu_load_color", "cpu_load_color", "fps_color")
 
 
-def starter_conf(colors: dict[str, str] | None = None) -> str:
-    """Render the starter layout with the theme palette or neutral defaults."""
-    values = STARTER_BASELINE if colors is None else colors
-    return STARTER_CONF.format(**{key: values[key] for key in STARTER_BASELINE})
+def strip_block(text: str) -> str:
+    pattern = re.escape(BLOCK_START) + r".*?" + re.escape(BLOCK_END) + r"\n?"
+    return re.sub(r"\n*" + pattern, "\n", text, flags=re.S).rstrip("\n") + ("\n" if text.strip() else "")
 
 
-def conf_missing_or_empty(path: Path) -> bool:
-    try:
-        return not path.read_text(encoding="utf-8").strip()
-    except FileNotFoundError:
-        return True
-    except OSError:
-        return False
-
-
-def write_starter_conf(colors: dict[str, str]) -> bool:
-    """Create the Omarchy top-left starter when no usable conf exists.
-
-    The pre-OmaHud snapshot is seeded with the starter's neutral colors, so
-    ``omahud clear`` restores that baseline instead of deleting the layout the
-    user may have started editing.
-    """
-    path = mangohud_conf_path()
-    if not conf_missing_or_empty(path):
-        return False
-    baseline = starter_conf()
-    atomic_write(path, baseline)
-    backup_colors_once(path, baseline)
-    return True
+def created_marker() -> Path:
+    return paths()["state"] / "created-conf"
 
 
 def mangohud_conf_path() -> Path:
@@ -481,52 +411,60 @@ def backup_colors_once(conf: Path, text: str) -> None:
         path_side.write_text(str(conf.resolve()) + "\n", encoding="utf-8")
 
 
-def patch_mangohud_colors(conf: Path, colors: dict[str, str]) -> tuple[int, bool]:
-    """Rewrite existing color keys only. Returns (replacements, changed)."""
-    if not conf.is_file():
-        raise FileNotFoundError(
-            f"no MangoHud.conf at {conf} — write a config first, or rerun "
-            "`omahud set` so the starter layout can be created"
-        )
-    original = conf.read_text(encoding="utf-8")
+def patch_mangohud_colors(
+    conf: Path, colors: dict[str, str], *, fill_missing: bool = True
+) -> tuple[int, bool]:
+    """Rewrite color keys in place; put missing ones in OmaHud's block.
+
+    Returns (keys written, changed). Nothing but color keys is ever added, so
+    layout, metrics and keybinds stay MangoHud's or the user's.
+    """
+    original = conf.read_text(encoding="utf-8") if conf.is_file() else ""
+    if not conf.is_file() and fill_missing:
+        created_marker().parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(created_marker(), str(conf.resolve()) + "\n")
     backup_colors_once(conf, original)
     out: list[str] = []
+    present: set[str] = set()
     replaced = 0
-    for line in original.splitlines():
+    for line in strip_block(original).splitlines():
         stripped = line.strip()
         if stripped and not stripped.startswith("#") and "=" in stripped:
-            key, _, _ = stripped.partition("=")
-            key = key.strip()
+            key = stripped.partition("=")[0].strip()
             if key in COLOR_KEYS and key in colors:
                 indent = line[: len(line) - len(line.lstrip())]
                 out.append(f"{indent}{key}={colors[key]}")
+                present.add(key)
                 replaced += 1
                 continue
         out.append(line)
-    # Do not append missing color keys to an existing conf — that would invent
-    # HUD chrome the user never asked for. The starter is written separately,
-    # only when there is no conf at all.
-    new_text = "\n".join(out)
-    if original.endswith("\n") and not new_text.endswith("\n"):
-        new_text += "\n"
+    missing = [k for k in BLOCK_KEYS if k in colors and k not in present] if fill_missing else []
+    if missing:
+        while out and not out[-1].strip():
+            out.pop()
+        if out:
+            out.append("")
+        out.append(BLOCK_START)
+        out.extend(f"{k}={colors[k]}" for k in missing)
+        out.append(BLOCK_END)
+    new_text = "\n".join(out) + ("\n" if out else "")
     if new_text == original:
-        return replaced, False
+        return replaced + len(missing), False
+    conf.parent.mkdir(parents=True, exist_ok=True)
     atomic_write(conf, new_text)
-    return replaced, True
+    return replaced + len(missing), True
 
 
 def apply_theme(slug: str, *, quiet: bool = False) -> int:
     slug = slugify(slug)
     colors = palette_from_theme(slug)
-    created = write_starter_conf(colors)
+    created = not mangohud_conf_path().is_file()
     targets = mangohud_targets()
 
     total = 0
     any_changed = False
     touched: list[str] = []
     for conf in targets:
-        if not conf.is_file():
-            continue
         n, changed = patch_mangohud_colors(conf, colors)
         total += n
         if changed:
@@ -543,8 +481,7 @@ def apply_theme(slug: str, *, quiet: bool = False) -> int:
             for path in touched:
                 note(f"  {path}")
             if created:
-                note("starter MangoHud.conf created from the Omarchy top-left layout")
-                note("edit it freely — later theme switches only retint its colors")
+                note("MangoHud.conf created with colors only — MangoHud keeps its default layout")
             else:
                 note("layout / metrics / keybinds untouched")
         else:
@@ -577,56 +514,54 @@ def restore_backup(*, quiet: bool = False) -> int:
                 str(primary.resolve()) + "\n", encoding="utf-8"
             )
 
-    any_bak = backups_dir.is_dir() and any(backups_dir.glob("*.bak"))
-    if not any_bak and not legacy.is_file():
-        note("no color backup yet (apply a theme once first)")
-        return 1
-
-    # Restore every backed-up config, including Goverlay copies painted by
-    # older OmaHud versions, so a clear never strands old theme paint.
-    to_restore: list[tuple[Path, Path]] = []
+    # Every conf OmaHud may have painted: the live one plus any older target
+    # (Goverlay copies from early versions) recorded next to its backup.
+    confs: dict[Path, Path | None] = {primary: None}
     if backups_dir.is_dir():
         for bak in sorted(backups_dir.glob("*.bak")):
             path_side = bak.with_suffix(".path")
-            if not path_side.is_file():
-                continue
-            conf = Path(path_side.read_text(encoding="utf-8").strip())
-            if not str(conf):
-                continue
-            to_restore.append((conf, bak))
-
-    # Older backups without .path: match against all possible targets.
-    if not to_restore:
-        for conf in mangohud_targets():
-            bak = color_backup_path(conf)
-            if bak.is_file():
-                to_restore.append((conf, bak))
+            if path_side.is_file():
+                text = path_side.read_text(encoding="utf-8").strip()
+                if text:
+                    confs[Path(text)] = bak
+    if confs[primary] is None and color_backup_path(primary).is_file():
+        confs[primary] = color_backup_path(primary)
 
     total = 0
     any_changed = False
-    restored_files = 0
-    for conf, bak in to_restore:
+    for conf, bak in confs.items():
         if not conf.is_file():
             continue
-        restored = _load_color_bak(bak)
-        if not restored:
-            continue
-        n, changed = patch_mangohud_colors(conf, restored)
+        restored = _load_color_bak(bak) if bak else {}
+        n, changed = patch_mangohud_colors(conf, restored, fill_missing=False)
         total += n
         any_changed = any_changed or changed
-        restored_files += 1
+
+    # A conf OmaHud created holds nothing of the user's once the block is gone:
+    # remove it so MangoHud is back to having no conf at all.
+    marker = created_marker()
+    removed = False
+    if marker.is_file():
+        made = Path(marker.read_text(encoding="utf-8").strip())
+        try:
+            leftover = [
+                line for line in made.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+        except OSError:
+            leftover = ["?"]
+        if not leftover:
+            made.unlink(missing_ok=True)
+            removed = True
+        marker.unlink(missing_ok=True)
 
     current = state / "current"
     if current.is_file():
         current.unlink()
     if not quiet:
-        if restored_files == 0:
-            note("no per-config color backups matched live MangoHud.conf paths")
-            return 1
-        note(
-            f"restored {total} color key(s) across {restored_files} file(s)"
-            + (" (changed)" if any_changed else "")
-        )
+        if removed:
+            note("removed the colors-only MangoHud.conf OmaHud created")
+        note(f"restored {total} color key(s)" + (" (changed)" if any_changed else ""))
     return 0
 
 
@@ -809,7 +744,7 @@ def _triple_rgbs(value: str) -> tuple[tuple[int, int, int], tuple[int, int, int]
 
 
 def _scene_colors(palette: dict[str, str], themed: bool) -> dict[str, tuple[int, int, int]]:
-    """Neutral PasCube-grey field, or the same scene tinted from the theme.
+    """Neutral grey field, or the same scene tinted from the theme.
 
     Themed keeps the cube silhouette but lights it from the palette: a darker
     field, a floor between background and field, and an accent-rimmed cube. It
@@ -845,21 +780,6 @@ def _scene_colors(palette: dict[str, str], themed: bool) -> dict[str, tuple[int,
     }
 
 
-def _hud_bar(
-    draw: ImageDraw.ImageDraw,
-    box: tuple[int, int, int, int],
-    fraction: float,
-    fill: tuple[int, int, int],
-    track: tuple[int, int, int],
-) -> None:
-    """Flat MangoHud-style meter: track plus a filled fraction."""
-    x0, y0, x1, y1 = box
-    draw.rectangle((x0, y0, x1, y1), fill=track)
-    right = x0 + int((x1 - x0) * max(0.0, min(1.0, fraction)))
-    if right > x0:
-        draw.rectangle((x0, y0, right, y1), fill=fill)
-
-
 def render_mockup(
     palette: dict[str, str],
     dest: Path,
@@ -867,11 +787,10 @@ def render_mockup(
     *,
     scene: str = MOCKUP_SCENE,
 ) -> Path:
-    """Custom top-left HUD over a themed PasCube field.
+    """MangoHud's default top-left HUD over a themed cube field.
 
-    This is the plugin's own layout, not a trace of Goverlay: five summary rows
-    (GPU, VRAM, CPU, RAM, FPS) with load bars, then CPU0…CPU7 core rows and a
-    frametime strip — the same silhouette as the starter MangoHud.conf. The
+    GPU, CPU and the engine row (FPS, frame time) plus the frametime graph:
+    what a colors-only conf shows in a real game. The
     panel sits inside SAFE_X/SAFE_Y so the Appearance carousel crop cannot eat
     its labels. Colors come from colors.toml via the same MangoHud key map as
     apply_theme; light panels get contrast-boosted ink for the tile only.
@@ -901,8 +820,6 @@ def render_mockup(
         [(cx + 90, cy), (cx, cy + 55), (cx, cy + 95), (cx + 90, cy + 40)],
         fill=colors["cube_right"],
     )
-    title_font = try_ui_font(22)
-    draw.text((cx - 95, SAFE_Y), "PasCube Benchmark", font=title_font, fill=colors["title"])
 
     panel_bg = _rgb_strip(palette["background_color"])
     light_panel = _luma(panel_bg) >= MOCKUP_LIGHT_LUMA
@@ -915,121 +832,50 @@ def render_mockup(
     text = ink(_rgb_strip(palette["text_color"]))
     gpu = ink(_rgb_strip(palette["gpu_color"]))
     cpu = ink(_rgb_strip(palette["cpu_color"]))
-    vram = ink(_rgb_strip(palette["vram_color"]))
-    ram = ink(_rgb_strip(palette["ram_color"]))
     ft = ink(_rgb_strip(palette["frametime_color"]))
     fps_hi = ink(_triple_rgbs(palette["fps_color"])[2])
-    load_mid = ink(_triple_rgbs(palette["gpu_load_color"])[1])
 
-    # Top-left cluster inside the carousel safe inset.
-    panel_w, panel_h = 600, 628
+    # MangoHud's own default layout (what a colors-only conf shows): GPU and CPU
+    # load, the engine row with FPS and frame time, then the frametime graph.
+    # Proportions follow a real MangoHud 0.8 capture, scaled to the tile.
+    engine = ink(_rgb_strip(palette["engine_color"]))
+    font = try_ui_font(40)
+    font_sup = try_ui_font(20)
+    font_sm = try_ui_font(22)
+    panel_w, panel_h = 600, 290
     panel_x, panel_y = SAFE_X, SAFE_Y
-    draw.rectangle(
-        (panel_x, panel_y, panel_x + panel_w, panel_y + panel_h),
-        fill=panel_fill,
-    )
+    draw.rectangle((panel_x, panel_y, panel_x + panel_w, panel_y + panel_h), fill=panel_fill)
+    col_label = panel_x + 10
+    col_value = panel_x + 290
+    col_ms = panel_x + 400
+    y = panel_y + 6
+    row_h = 46
 
-    font = try_ui_font(20)
-    font_sm = try_ui_font(16)
-    col_label = panel_x + 20
-    col_value = panel_x + 130
-    col_extra = panel_x + 330
-    bar_x0 = panel_x + 20
-    bar_x1 = panel_x + panel_w - 20
-    bar_h = 4
-    track = _blend(panel_fill, (0, 0, 0), 0.45)
-    y = panel_y + 16
-    row_h = 44
+    def hud(xy, label, fill, f=font):
+        _draw_hud_text(draw, xy, label, font=f, fill=fill, panel=panel_fill, heavy_outline=light_panel)
 
-    rows: list[
-        tuple[
-            str,
-            tuple[int, int, int],
-            str,
-            tuple[int, int, int],
-            str,
-            tuple[int, int, int],
-            float,
-            tuple[int, int, int],
-        ]
-    ] = [
-        ("GPU", gpu, "34%", load_mid, "42°C", text, 0.34, gpu),
-        ("VRAM", vram, "1.6 GiB", text, "", text, 0.42, vram),
-        ("CPU", cpu, "23%", text, "43°C", text, 0.23, cpu),
-        ("RAM", ram, "5.9 GiB", text, "", text, 0.48, ram),
-        ("FPS", fps_hi, "144", fps_hi, "6.9 ms", text, 0.86, fps_hi),
-    ]
-    for label, label_c, value, value_c, extra, extra_c, fraction, bar_c in rows:
-        _draw_hud_text(
-            draw, (col_label, y), label, font=font, fill=label_c,
-            panel=panel_fill, heavy_outline=light_panel,
-        )
-        _draw_hud_text(
-            draw, (col_value, y), value, font=font, fill=value_c,
-            panel=panel_fill, heavy_outline=light_panel,
-        )
-        if extra:
-            _draw_hud_text(
-                draw, (col_extra, y), extra, font=font, fill=extra_c,
-                panel=panel_fill, heavy_outline=light_panel,
-            )
-        _hud_bar(draw, (bar_x0, y + 27, bar_x1, y + 27 + bar_h), fraction, bar_c, track)
-        y += row_h
-
-    y += 6
-    draw.line((bar_x0, y, bar_x1, y), fill=track)
-    y += 12
-    _draw_hud_text(
-        draw, (col_label, y), "CPU CORES", font=font_sm, fill=text,
-        panel=panel_fill, heavy_outline=light_panel,
-    )
-    _draw_hud_text(
-        draw, (col_extra, y), f"{len(MOCKUP_CORE_LOADS)} threads", font=font_sm,
-        fill=text, panel=panel_fill, heavy_outline=light_panel,
-    )
-    y += 22
-
-    core_row_h = 25
-    core_bar_x = panel_x + 260
-    for index, load in enumerate(MOCKUP_CORE_LOADS):
-        ghz = 3.20 - index * 0.05
-        _draw_hud_text(
-            draw, (col_label, y - 2), f"CPU{index}", font=font_sm, fill=cpu,
-            panel=panel_fill, heavy_outline=light_panel,
-        )
-        _draw_hud_text(
-            draw, (panel_x + 110, y - 2), f"{load}%   {ghz:.2f} GHz",
-            font=font_sm, fill=text, panel=panel_fill,
-            heavy_outline=light_panel,
-        )
-        _hud_bar(
-            draw,
-            (core_bar_x, y + 7, bar_x1, y + 7 + bar_h),
-            load / 100.0,
-            cpu,
-            track,
-        )
-        y += core_row_h
-
-    y += 8
-    graph_top = y
-    graph_bot = panel_y + panel_h - 40
-    draw.rectangle((bar_x0, graph_top, bar_x1, graph_bot), fill=track)
+    hud((col_label, y), "GPU", gpu)
+    hud((col_value, y), "34%", text)
+    y += row_h
+    hud((col_label, y), "CPU", cpu)
+    hud((col_value, y), "23%", text)
+    y += row_h
+    hud((col_label, y), "VULKAN", engine)
+    hud((col_value - 30, y), "144", fps_hi)
+    hud((col_value + 42, y - 2), "FPS", text, font_sup)
+    hud((col_ms, y), "6.9", text)
+    hud((col_ms + 62, y - 2), "ms", text, font_sup)
+    y += row_h + 12
+    hud((col_label, y), "Frametime", engine, font_sm)
+    hud((col_value - 30, y), "min: 6.8ms, max: 7.1ms", text, font_sm)
+    y += 34
+    graph_top, graph_bot = y, panel_y + panel_h - 14
     gy = (graph_top + graph_bot) // 2
-    draw.line((bar_x0, gy, bar_x1, gy), fill=ft, width=2)
-    _draw_hud_text(
-        draw,
-        (bar_x0, graph_bot + 8),
-        "Frametime  min: 16.6 ms   max: 16.8 ms",
-        font=font_sm,
-        fill=text,
-        panel=panel_fill,
-        heavy_outline=light_panel,
-    )
+    draw.line((col_label + 16, gy, panel_x + panel_w - 30, gy), fill=ft, width=3)
 
     # Badge sits under the panel on the floor — pick ink that survives both
     # dark and light scans.
-    badge = f"{palette['_name']} · MangoHud · Omarchy top layout"
+    badge = f"{palette['_name']} · MangoHud"
     badge_y = panel_y + panel_h + 14
     if _luma(floor) > 140:
         badge_ink, badge_edge = (24, 24, 28), (236, 236, 240)
@@ -1186,7 +1032,7 @@ def install_menu_entry() -> None:
                 "icon": "󰡦",
                 "label": "MangoHud",
                 "aliases": ["hud", "mangohud", "fps"],
-                "description": "Retint MangoHud from any Omarchy palette; writes the Omarchy top-left starter only when no conf exists",
+                "description": "Retint MangoHud from any Omarchy palette; colors only, your layout stays",
                 "action": menu_action(),
             },
         )
@@ -1362,7 +1208,7 @@ def cmd_uninstall_menu(_: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="omahud", description="OmaHud — MangoHud paint + starter top-left layout")
+    parser = argparse.ArgumentParser(prog="omahud", description="OmaHud — MangoHud colors from any Omarchy theme")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("list", help="List themes with colors.toml").set_defaults(func=cmd_list)
@@ -1372,7 +1218,7 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("theme")
     show.set_defaults(func=cmd_show)
 
-    setter = sub.add_parser("set", help="Retint MangoHud from a theme (starter layout if no conf)")
+    setter = sub.add_parser("set", help="Retint MangoHud from a theme (colors only)")
     setter.add_argument("theme")
     setter.add_argument("--quiet", action="store_true")
     setter.set_defaults(func=cmd_set)

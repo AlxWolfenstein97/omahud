@@ -194,13 +194,13 @@ pull_pkgs() {
 
 # Pillow draws Appearance carousel mockups — install before warming previews.
 # Do NOT pull mangohud (same idea as OmaOBS not pulling OBS): this plugin is
-# paint plus a starter config for people who already run the overlay.
+# paint only, for people who run the overlay.
 # Interactive / --yes: pkg add in this TTY. Quiet Service skips pkgs (no_pkgs). Still never pulls mangohud.
 if (( ! no_pkgs )); then
   pull_pkgs python-pillow || true
 fi
 if ! pacman -Q mangohud &>/dev/null; then
-  note "mangohud not on the box — OmaHud can still write the starter conf; install the overlay when ready"
+  note "mangohud not on the box — install it with omarchy-install-gaming-tools; OmaHud paints it once it is there"
 fi
 
 # ------------------------------------------------------------------- theme hook
@@ -355,5 +355,5 @@ if command -v omarchy >/dev/null 2>&1; then
 fi
 
 note "done — Appearance > Extenders > MangoHud, or '$here/bin/omahud switcher'"
-note "starter layout when missing; existing confs keep metrics / layout / keybinds"
+note "colors only — MangoHud keeps its default layout, or yours"
 exit 0

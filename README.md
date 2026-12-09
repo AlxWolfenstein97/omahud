@@ -1,10 +1,10 @@
 # OmaHud
 
-**Omarchy themes your desktop. OmaHud retints MangoHud and, when you have no
-conf yet, writes an Omarchy-style top-left layout with per-core rows. Change
-theme mid-match and the overlay follows; no game restart.**
+**Omarchy themes your desktop. OmaHud retints MangoHud from any Omarchy theme
+and leaves the layout alone: MangoHud's own default, or yours. Change theme
+mid-match and the overlay follows; no game restart.**
 
-![OmaHud — MangoHud top-left starter mockup](preview.png)
+![OmaHud — MangoHud default layout mockup](preview.png)
 
 Stock Omarchy paints Hyprland, the terminal, and (with Chroma) your GTK apps.
 MangoHud stayed on whatever palette you last saved — or got **smashed** when a
@@ -14,9 +14,8 @@ either ignored it or wiped your metrics layout on every switch.
 
 OmaHud closes that gap the same way Appearance → Unlock works for Plymouth: a
 labelled image picker, one mockup per installed theme, and an apply step that
-writes a starter layout **only when no conf exists**, then only rewrites
-`*_color` keys. Existing hand-tuned confs keep every metric, position and
-keybind. Pick once, or let `omarchy theme set` keep the HUD in lockstep forever
+only ever writes `*_color` keys. Existing hand-tuned confs keep every metric,
+position and keybind. Pick once, or let `omarchy theme set` keep the HUD in lockstep forever
 after — **live, in-game**, with no restart.
 
 ## Goals (and honest limits)
@@ -32,14 +31,13 @@ marketplace notes live in [Chroma](https://github.com/AlxWolfenstein97/chroma).
 |------|----------------------|
 | Zero extra assets | No per-theme HUD screenshots. Colors come from `colors.toml` alone. |
 | Extreme compatibility | Stock + user + foreign themes all appear in the picker automatically. Stock themes built for other hardware stay hidden, matching `omarchy theme list`. |
-| Starter, not straitjacket | With no conf, write the Omarchy top-left layout once (GPU/CPU/VRAM/RAM/FPS, CPU0…CPUn, frametime). With a conf, rewrite color keys only — never invent metrics. |
+| Paint, not layout | Only color keys are written. With no conf, MangoHud keeps its own default layout; with yours, every metric stays. |
 | Live reload | Patch the conf; MangoHud picks it up mid-session. No game restart to judge a tint. |
 | Carousel-safe | Mockups are 1536×864 with an ~8% side inset so the Appearance tile crop does not chop the top-left panel. |
 | Snappy pickers | Mockups warm in parallel across CPU cores and **skip tiles whose `colors.toml` (and layout version) haven’t changed** — reopen is near-instant. On par with Omarchy’s stock Appearance carousels. |
 
-The applied conf *is* your real MangoHud file. With no conf, OmaHud creates the
-top-left starter; with one, only the paint moves. Picker art draws that same
-starter silhouette over a themed PasCube field (True Theme Vibe), same idea as
+The applied conf *is* your real MangoHud file; only the paint moves. Picker art
+draws MangoHud's default layout over a themed cube field (True Theme Vibe), same idea as
 [OmaOBS](https://github.com/AlxWolfenstein97/omaobs) / [OmaBoot](https://github.com/AlxWolfenstein97/omaboot).
 
 ### Why a picker if `theme-set` already syncs?
@@ -57,66 +55,50 @@ keeps pace after that). Same idea as OmaOBS / OmaCursor / OmaBoot.
 - **Live theme discovery** — every Omarchy theme with a `colors.toml` under
   `~/.config/omarchy/themes` or `$OMARCHY_PATH/themes`. Stock themes built for
   other hardware are hidden, matching `omarchy theme list`.
-- **Mockups** — top-left panel with GPU/VRAM/CPU/RAM/FPS rows, CPU0…CPU7 core
-  rows and a frametime graph, colored from that theme’s palette (carousel-safe
-  inset).
-- **Starter layout** — if `~/.config/MangoHud/MangoHud.conf` is missing, writes
-  the Omarchy top-left config once: summary rows, per-core load, frametime and
-  load/FPS ramps. Edit it freely afterwards.
-- **Colors-only patch for existing confs** — existing `*_color` keys, including
-  `gpu_load_color` / `cpu_load_color` / `fps_color` when those lines already
-  have values. No new metrics, no position changes, no keybind edits.
+- **Mockups** — MangoHud's default top-left HUD (GPU, CPU, the engine row with
+  FPS and frame time, and the frametime graph), colored from that theme’s
+  palette (carousel-safe inset).
+- **Colors only** — color keys your conf already has are rewritten in place;
+  the ones it lacks go into one marked `# >>> omahud` block at the end. No new
+  metrics, no position changes, no keybind edits. With no conf at all, OmaHud
+  writes a conf holding just that block, so MangoHud shows its default layout.
 - **Catppuccin-aligned slots** — where Catppuccin’s MangoHud port defines one:
   GPU green, CPU accent/blue, RAM pink, engine/wine red, frametime green, and
   load ramps text→orange→red. VRAM has no official slot, so it uses cyan to
   stay distinct from RAM.
 - **Live in-game retint** — MangoHud re-reads the conf; no game restart.
 - **theme-set hook** — `omarchy theme set …` keeps HUD colors in step.
-- **Escape hatch** — `omahud clear` restores the pre-OmaHud color snapshot (for
-  a generated starter, its neutral baseline; layout stays).
+- **Escape hatch** — `omahud clear` puts back the colors your conf had before
+  OmaHud and removes its block. A conf OmaHud created is deleted again once
+  nothing of yours is left in it.
 - **Stable Extender order** — install normalizes extender blocks under a shared
-  flock (`Cursors` → `OBS` → `Boot` → `VT` → `TTY` → `HUD`) so quiet / itemised
+  flock (`Cursors` → `OBS` → `Boot` → `VT` → `HUD`) so quiet / itemised
   enables don’t race or shuffle the menu.
 
-## Layout: starter or yours
+## Layout: MangoHud's or yours
 
-OmaHud is a MangoHud plugin, not a Goverlay front-end. It never edits Goverlay’s
-files and does not ask you to use its color pickers.
-
-If `~/.config/MangoHud/MangoHud.conf` is missing, `omahud set` / `omahud sync`
-writes a starter once:
-
-- top-left position, `legacy_layout=0`, font size 20
-- GPU / CPU / VRAM / RAM / FPS summary rows with load bars
-- `core_load` + `core_bars` for CPU0…CPUn
-- frametime graph, plus load and FPS color ramps
-
-The file is ordinary MangoHud config after that: edit metrics, position,
-keybinds, or delete rows freely. Later theme switches only rewrite its `*_color`
-keys. `omahud clear` returns the starter to its neutral colors but keeps the
-layout, so it is safe to use as a reset.
-
-Already have a conf? OmaHud leaves the layout alone and patches only color keys
-that are already present. It never adds metrics to a file you tuned.
+OmaHud only paints. It never writes metrics, position, font size or keybinds,
+so the layout is always MangoHud's default (when you have no conf) or the one
+you tuned.
 
 OmaHud does not pull MangoHud. Omarchy 4.6 has the official path:
 `omarchy-install-gaming-tools` installs `mangohud`, `gamescope` and `gamemode`
 (`lib32-mangohud` on x86), adds you to the `gamemode` group, and prints the
-launch options. Run that first, then come back for paint. If you use Goverlay to
-shape metrics, that is fine — OmaHud owns the paint and repaints on the next
-sync, but it no longer writes Goverlay’s `gameconfig` copies.
+launch options. Run that first, then come back for paint. No Goverlay needed;
+if you use it anyway, OmaHud repaints on the next sync.
 
-## Mockups: top-left over a themed PasCube field
+## Mockups: MangoHud's default HUD over a themed field
 
 MangoHud has no theme format to draw from — only a conf. We do not ask theme
-authors for HUD screenshots. Pillow redraws the starter silhouette and the
-PasCube field from every `colors.toml`, so each tile looks like that theme’s game
+authors for HUD screenshots. Pillow redraws MangoHud's default HUD over a cube
+field tinted from every `colors.toml`, so each tile looks like that theme’s game
 rather than the same grey frame with different ink.
 
-1. Draw the top-left panel in `lib/omahud.py` (SAFE_X / SAFE_Y inset), with
-   GPU/VRAM/CPU/RAM/FPS rows, CPU0…CPU7 core rows and a frametime strip.
-2. Recolor the HUD from that theme’s MangoHud color map and tint the PasCube
-   field/floor/cube from the theme background, foreground and accent.
+1. Draw the default top-left HUD in `lib/omahud.py` (SAFE_X / SAFE_Y inset):
+   GPU, CPU, the engine row with FPS and frame time, and the frametime graph,
+   in the proportions of a real MangoHud 0.8 capture.
+2. Recolor it from that theme’s MangoHud color map and tint the field, floor
+   and cube from the theme background, foreground and accent.
 3. Light themes get a near-opaque panel + contrast boost on the **tile only** so
    Latte pastels stay readable in the carousel; dark themes keep the raw palette.
    Apply always uses the raw `colors.toml` map.
@@ -210,14 +192,14 @@ omarchy plugin enable io.github.alxwolfenstein97.omahud
 1. `bin/omahud-switcher` renders PNG mockups into
    `~/.cache/omarchy/omahud/previews/`, then opens `omarchy-menu-images`.
 2. On selection, `bin/omahud-set` maps `colors.toml` → MangoHud color keys.
-   If there is no conf, it writes the starter layout first; otherwise it patches
-   only the color keys already present.
+   Keys your conf has are rewritten in place; missing ones go into OmaHud's
+   marked block (a conf with only that block if you had none).
 3. `~/.config/omarchy/hooks/theme-set.d/omahud` runs `omahud-sync` after every
    desktop theme change.
 
-Existing conf shape stays yours; if there is no conf, OmaHud gives you the
-starter top-left layout once. Full-file MangoHud packs (layout + colors smashed
-together) are a different tooling class. OmaHud keeps the split.
+Conf shape stays yours (or MangoHud's default). Full-file MangoHud packs
+(layout + colors smashed together) are a different tooling class. OmaHud keeps
+the split.
 
 CLI:
 
@@ -237,8 +219,8 @@ omahud current
 | Action | What happens |
 |--------|----------------|
 | `omarchy plugin disable …` | Shell service stops. **Theme-set hook still runs** — HUD colors keep syncing on every desktop theme flip. |
-| `./uninstall.sh` then disable / remove | Runs `omahud clear` first (restores each modified MangoHud.conf from its own pre-OmaHud color snapshot — normal after any themed apply), then removes menu, hook, and cache/state. Full wipe / family wipe do the same clear. Only if you never applied (no bak) is there nothing to restore. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Optional TTY y/N for `pkg drop` of packages this install recorded pulling. A generated starter layout stays (clear only restores its neutral colors). |
-| `omahud clear` | Restores each modified MangoHud.conf from its own first-apply snapshot (`state/color-backups/…`). For a generated starter this returns its neutral colors and keeps the layout. Uninstall / full wipe do this automatically when the backup is present. |
+| `./uninstall.sh` then disable / remove | Runs `omahud clear` first (restores each modified MangoHud.conf from its own pre-OmaHud color snapshot — normal after any themed apply), then removes menu, hook, and cache/state. Full wipe / family wipe do the same clear. Only if you never applied (no bak) is there nothing to restore. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Optional TTY y/N for `pkg drop` of packages this install recorded pulling. A conf OmaHud created is deleted once nothing of yours is left in it. |
+| `omahud clear` | Restores the colors each MangoHud.conf had before OmaHud (`state/color-backups/…`) and removes OmaHud's block. Uninstall / full wipe do this automatically. |
 | `omarchy pkg drop python-pillow` | Optional — only if this install recorded pulling it; may fail/stay if something else still requires it. TTY prompts show why + `pacman Required By`. |
 
 Quiet Service install (`--quiet`): restores already-armed wiring only. Deps + menu consent come from interactive `install.sh`, `--yes`, or
@@ -260,19 +242,16 @@ MangoHud stays — we never pulled it:
 
 ## Limits, honestly
 
-- **No conf yet** — OmaHud writes one starter top-left layout on the first
-  `set` / `sync`. It does not pull MangoHud, so install the overlay through
-  Omarchy’s gaming-tools installer first or afterwards.
-- **Existing confs stay layout-only** — only color keys already present are
-  rewritten. If you want the starter metrics, move your conf aside once and run
-  `omahud set <theme>`.
+- **No conf yet** — OmaHud writes a colors-only conf on the first `set` /
+  `sync`, so MangoHud keeps its default layout. It does not pull MangoHud, so
+  install the overlay through Omarchy’s gaming-tools installer first or
+  afterwards.
 - **Uninstall / clear / full wipe** — restore per-config color backups (snapshot
-  taken once per file before the first retint). A generated starter keeps its
-  layout; only the paint returns to the neutral baseline.
+  taken once per file before the first retint) and remove OmaHud's block.
 - **Not a MangoHud howto** — 32-bit libs, Steam / Lutris / gamescope / gamemode
   launch chains, etc. are assumed knowledge.
-- **Mockups ≠ your layout** — tiles draw the starter top-left silhouette for
-  *tint*; an existing conf keeps whatever metrics layout you already configured.
+- **Mockups ≠ your layout** — tiles draw MangoHud's default layout for *tint*;
+  an existing conf keeps whatever metrics layout you already configured.
 - **Light-theme tiles** — carousel art may darken weak pastels for readability;
   the live overlay still uses the raw `colors.toml` map.
 

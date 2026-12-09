@@ -305,7 +305,6 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/check.sh
   [OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
   [OmaBoot](https://github.com/AlxWolfenstein97/omaboot),
   [OmaVT](https://github.com/AlxWolfenstein97/omavt),
-  [OmaTTY](https://github.com/AlxWolfenstein97/omatty),
   [Chroma](https://github.com/AlxWolfenstein97/chroma).
 - Theme that first proved the full-file `.tpl` was the wrong shape:
   [Asphalt Legends](https://github.com/AlxWolfenstein97/omarchy-asphalt-legends-theme)

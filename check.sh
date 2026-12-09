@@ -21,6 +21,7 @@ bright_foreground = "#ffffff"
 accent = "#4488ff"
 red = "#ff0000"
 yellow = "#ffff00"
+orange = "#ff8800"
 green = "#00ff00"
 cyan = "#00ffff"
 magenta = "#ff00ff"
@@ -38,8 +39,16 @@ toggle_hud=Shift_R+F12
 no_display
 gpu_stats
 gpu_color=FFFFFF
+gpu_load_color=FFFFFF,FFFFFF,FFFFFF
 cpu_stats
 cpu_color=FFFFFF
+cpu_load_color=FFFFFF,FFFFFF,FFFFFF
+vram
+vram_color=FFFFFF
+ram
+ram_color=FFFFFF
+engine_color=FFFFFF
+wine_color=FFFFFF
 fps
 fps_color=FF0000,FFFF00,00FF00
 frame_timing
@@ -58,6 +67,15 @@ grep -q 'gpu_stats' "$tmp/MangoHud/MangoHud.conf" && pass "metrics kept" || bad 
 grep -q 'toggle_hud=Shift_R+F12' "$tmp/MangoHud/MangoHud.conf" && pass "keybind kept" || bad "keybind kept"
 grep -q 'position=top-left' "$tmp/MangoHud/MangoHud.conf" && pass "position kept" || bad "position kept"
 grep -q 'gpu_color=00FF00' "$tmp/MangoHud/MangoHud.conf" && pass "gpu color" || bad "gpu color"
+grep -q 'cpu_color=4488FF' "$tmp/MangoHud/MangoHud.conf" && pass "cpu color accent" || bad "cpu color accent"
+grep -q 'ram_color=FF00FF' "$tmp/MangoHud/MangoHud.conf" && pass "ram color magenta" || bad "ram color magenta"
+grep -q 'vram_color=00FFFF' "$tmp/MangoHud/MangoHud.conf" && pass "vram color cyan" || bad "vram color cyan"
+grep -q 'engine_color=FF0000' "$tmp/MangoHud/MangoHud.conf" && pass "engine color red" || bad "engine color red"
+grep -q 'wine_color=FF0000' "$tmp/MangoHud/MangoHud.conf" && pass "wine color red" || bad "wine color red"
+grep -q 'gpu_load_color=FFFFFF,FF8800,FF0000' "$tmp/MangoHud/MangoHud.conf" \
+  && pass "gpu load ramp" || bad "gpu load ramp"
+grep -q 'cpu_load_color=FFFFFF,FF8800,FF0000' "$tmp/MangoHud/MangoHud.conf" \
+  && pass "cpu load ramp" || bad "cpu load ramp"
 grep -q 'gpu_color=00FF00' "$tmp/.local/share/goverlay/gameconfig/global/MangoHud.conf" \
   && pass "goverlay copy retint" || bad "goverlay copy retint"
 grep -q 'gpu_stats' "$tmp/.local/share/goverlay/gameconfig/global/MangoHud.conf" \

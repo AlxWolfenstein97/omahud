@@ -62,6 +62,10 @@ keeps pace after that). Same idea as OmaOBS / OmaCursor / OmaBoot.
   `fps_color` when those lines are already there. You decide how much color
   lives in the HUD by what Goverlay (or the conf) enables; we only repaint keys
   that exist. Layout stays yours — traps below.
+- **Catppuccin-aligned slots** — where Catppuccin’s MangoHud port defines one:
+  GPU green, CPU accent/blue, RAM pink, engine/wine red, frametime green, and
+  load ramps text→orange→red. VRAM has no official slot, so it uses cyan to
+  stay distinct from RAM.
 - **Live in-game retint** — MangoHud re-reads the conf; no game restart.
 - **theme-set hook** — `omarchy theme set …` keeps HUD colors in step.
 - **Escape hatches** — `omahud clear`, or a Goverlay color preset (see traps).
@@ -92,7 +96,7 @@ you do **not** waste time or walk into OmaHud-specific traps:
 | Trap | Reality |
 |------|---------|
 | Fiddling Goverlay **color** pickers every theme change | Pointless for day-to-day theme matching — OmaHud owns paint from `colors.toml`. Use Goverlay for metrics, graphs, position, keybinds, and which **load / FPS color ramps** are even enabled. |
-| Expecting a flat one-color HUD | If you turned on `gpu_load_change` / `cpu_load_change` / `fps_color_change` (or left a preset that did), we retint those green→yellow→red (and FPS low→high) triples too — so load / FPS still read as status, not one flat accent. Same keys land in Goverlay’s copies when you reopen the GUI. |
+| Expecting a flat one-color HUD | If you turned on `gpu_load_change` / `cpu_load_change` / `fps_color_change` (or left a preset that did), we retint those status ramps too: load runs text→orange→red, FPS runs red→yellow→green. Same keys land in Goverlay’s copies when you reopen the GUI. |
 | Expecting OmaHud to install or teach MangoHud | No. Bring your own overlay; we only retint an existing conf. |
 | Assuming every per-game conf gets painted | We touch `~/.config/MangoHud/MangoHud.conf` and, by default, Goverlay’s `gameconfig/*/MangoHud.conf` (so its GUI pickers match). Hand-rolled paths / launch-option confs **outside** that tree are on you. |
 | Saving a Goverlay color preset then wondering why theme paint vanished | Intentional escape: Stock / Simple White / Afterburner / GOverlay puts non-theme colors back (layout kept). Next sync / Appearance pick restores Omarchy paint. Prefer `omahud clear` for the pre-OmaHud snapshot. |

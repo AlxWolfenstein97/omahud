@@ -263,26 +263,31 @@ def palette_from_theme(slug: str) -> dict[str, str]:
     accent = parse_hex(raw.get("accent", raw.get("blue", "")), "#7aa2f7")
     green = parse_hex(raw.get("green", ""), "#9ece6a")
     yellow = parse_hex(raw.get("yellow", ""), "#e0af68")
+    orange = parse_hex(raw.get("orange", ""), "#f6b6ab")
     red = parse_hex(raw.get("red", ""), "#f7768e")
     cyan = parse_hex(raw.get("cyan", ""), "#7dcfff")
     magenta = parse_hex(raw.get("magenta", ""), "#bb9af7")
+    # Slot semantics follow Catppuccin's MangoHud port where it has an opinion:
+    # GPU green, CPU accent/blue, RAM pink, engine/wine red, frametime green,
+    # and load ramps text → peach/orange → red. VRAM has no official slot, so
+    # use cyan to stay distinct from RAM.
     return {
         "background_color": strip_hex(bg),
         "text_color": strip_hex(fg),
         "gpu_color": strip_hex(green),
-        "vram_color": strip_hex(magenta),
-        "cpu_color": strip_hex(cyan),
-        "ram_color": strip_hex(accent),
+        "vram_color": strip_hex(cyan),
+        "cpu_color": strip_hex(accent),
+        "ram_color": strip_hex(magenta),
         "frametime_color": strip_hex(green),
-        "engine_color": strip_hex(fg),
-        "wine_color": strip_hex(magenta),
+        "engine_color": strip_hex(red),
+        "wine_color": strip_hex(red),
         "media_player_color": strip_hex(accent),
         "battery_color": strip_hex(green),
         "network_color": strip_hex(cyan),
         "io_color": strip_hex(yellow),
         "gpu_fan_color": strip_hex(cyan),
-        "gpu_load_color": ",".join(strip_hex(c) for c in (green, yellow, red)),
-        "cpu_load_color": ",".join(strip_hex(c) for c in (green, yellow, red)),
+        "gpu_load_color": ",".join(strip_hex(c) for c in (fg, orange, red)),
+        "cpu_load_color": ",".join(strip_hex(c) for c in (fg, orange, red)),
         # fps_color is low→high (red, yellow, green) in typical Goverlay exports
         "fps_color": ",".join(strip_hex(c) for c in (red, yellow, green)),
         "fps_color_change": ",".join(strip_hex(c) for c in (red, yellow, green)),

@@ -241,19 +241,6 @@ omahud switcher             # picker → prints slug
 omahud current
 ```
 
-## Fresh VM smoke test
-
-```sh
-omarchy plugin add https://github.com/AlxWolfenstein97/omahud.git --enable
-# Appearance → Extenders → MangoHud appears without a shell restart; carousel tiles warm (needs python-pillow)
-# Pick a loud theme; confirm the surface updates (MangoHud colors sync; goverlay optional)
-# plugin add alone + reboot → quiet restores wiring only; run install.sh / arm-all for deps/hooks
-# Parallel install.sh: shared Pillow flock; siblings only ask for their own missing pkgs
-# ./uninstall.sh → this TTY: omahud clear (color snapshot) + optional pkg drop
-# Skip pkg prompts (n) + disable → reinstall → uninstall again → answer y if you want drops
-# With mangohud/goverlay kept, Pillow drop may fail — fine; clear/uninstall still work without Pillow
-```
-
 ## Disable vs remove
 
 | Action | What happens |

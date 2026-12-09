@@ -193,16 +193,14 @@ pull_pkgs() {
 
 
 # Pillow draws Appearance carousel mockups — install before warming previews.
-# Do NOT pull mangohud / goverlay (same idea as OmaOBS not pulling OBS): this
-# plugin is optional paint for people who already run the overlay.
+# Do NOT pull mangohud (same idea as OmaOBS not pulling OBS): this plugin is
+# paint plus a starter config for people who already run the overlay.
 # Interactive / --yes: pkg add in this TTY. Quiet Service skips pkgs (no_pkgs). Still never pulls mangohud.
 if (( ! no_pkgs )); then
   pull_pkgs python-pillow || true
 fi
 if ! pacman -Q mangohud &>/dev/null; then
-  note "mangohud not on the box — OmaHud is paint-only; sync no-ops until you already run the overlay"
-elif [[ ! -f $HOME/.config/MangoHud/MangoHud.conf ]]; then
-  note "no MangoHud.conf yet — sync no-ops until one exists"
+  note "mangohud not on the box — OmaHud can still write the starter conf; install the overlay when ready"
 fi
 
 # ------------------------------------------------------------------- theme hook
@@ -337,12 +335,11 @@ fi
 # ----------------------------------------------------------- initial apply/sync
 if command -v omarchy >/dev/null 2>&1; then
   if (( ! quiet )) || { [[ ! -f $state/synced ]] && (( arm_theme_hook )); }; then
-    if [[ -f $HOME/.config/MangoHud/MangoHud.conf ]] \
-      && "$here/bin/omahud-sync" --quiet >/dev/null 2>&1; then
+    if "$here/bin/omahud-sync" --quiet >/dev/null 2>&1; then
       touch "$state/synced"
       note "synced MangoHud colors to current Omarchy palette"
     else
-      warn "initial sync skipped (no MangoHud.conf yet? set metrics in Goverlay first)"
+      warn "initial sync skipped — run: $here/bin/omahud set <theme>"
     fi
   fi
 fi
@@ -358,5 +355,5 @@ if command -v omarchy >/dev/null 2>&1; then
 fi
 
 note "done — Appearance > Extenders > MangoHud, or '$here/bin/omahud switcher'"
-note "colors only — Goverlay keeps owning metrics / layout / keybinds"
+note "starter layout when missing; existing confs keep metrics / layout / keybinds"
 exit 0

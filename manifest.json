@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.alxwolfenstein97.omahud",
   "name": "OmaHud",
-  "version": "1.1.16",
+  "version": "1.1.17",
   "author": "AlxWolfenstein97",
   "license": "MIT",
-  "description": "Appearance \u2192 Extenders \u2192 MangoHud: retint MangoHud and the picker preview from colors.toml. Read the README to arm the theme hook and Appearance menu.",
+  "description": "Appearance \u2192 Extenders \u2192 MangoHud: retint MangoHud, or write an Omarchy top-left starter layout when no conf exists. Pickers preview every theme from colors.toml.",
   "homepage": "https://github.com/AlxWolfenstein97/omahud",
   "repository": "https://github.com/AlxWolfenstein97/omahud",
   "kinds": [

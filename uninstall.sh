@@ -2,8 +2,8 @@
 #
 # Menu, theme-set hook, cache/state. Restores MangoHud color backup via
 # `omahud clear` while colors.bak still exists. Optional pkg drop in this TTY
-# (this TTY). Hardened contrast / goverlay sync kept — uninstall does not
-# touch layout or metrics beyond color restore.
+# (this TTY). Uninstall does not delete a starter layout or touch metrics
+# beyond the color restore.
 #
 set -euo pipefail
 
@@ -56,7 +56,7 @@ ask_pkg_drop() {
   for pkg in "${have[@]}"; do
     case $pkg in
       python-pillow)
-        note "python-pillow — Appearance carousel mockups (shared); MangoHud/goverlay/Lutris may need it"
+        note "python-pillow — Appearance carousel mockups (shared); another app may still need it"
         req=$(pacman -Qi python-pillow 2>/dev/null | awk -F': ' '/^Required By/{print $2}')
         note "  pacman Required By: ${req:-none}"
         ;;

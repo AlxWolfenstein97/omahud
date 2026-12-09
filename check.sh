@@ -9,7 +9,7 @@ export OMAHUD_HOME="$tmp"
 export OMAHUD_STATE_DIR="$tmp/state"
 export OMAHUD_CACHE_DIR="$tmp/cache"
 export OMAHUD_MANGOHUD_CONF="$tmp/MangoHud/MangoHud.conf"
-export OMAHUD_GOVERLAY_GAMECONFIG="$tmp/.local/share/goverlay/gameconfig"
+export OMARCHY_PATH="$tmp/omarchy"
 mkdir -p "$tmp/MangoHud" "$tmp/.config/omarchy/themes/fixture" "$tmp/state" "$tmp/cache"
 mkdir -p "$tmp/.config/omarchy/extensions"
 
@@ -28,7 +28,7 @@ magenta = "#ff00ff"
 EOF
 
 # layout-heavy conf — colors should change, metrics stay
-mkdir -p "$tmp/MangoHud" "$tmp/.local/share/goverlay/gameconfig/global"
+mkdir -p "$tmp/MangoHud"
 cat >"$tmp/MangoHud/MangoHud.conf" <<'EOF'
 legacy_layout=0
 background_alpha=0.6
@@ -54,7 +54,6 @@ fps_color=FF0000,FFFF00,00FF00
 frame_timing
 frametime_color=FFFFFF
 EOF
-cp "$tmp/MangoHud/MangoHud.conf" "$tmp/.local/share/goverlay/gameconfig/global/MangoHud.conf"
 
 pass() { printf 'ok  %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; exit 1; }
@@ -76,10 +75,8 @@ grep -q 'gpu_load_color=FFFFFF,FF8800,FF0000' "$tmp/MangoHud/MangoHud.conf" \
   && pass "gpu load ramp" || bad "gpu load ramp"
 grep -q 'cpu_load_color=FFFFFF,FF8800,FF0000' "$tmp/MangoHud/MangoHud.conf" \
   && pass "cpu load ramp" || bad "cpu load ramp"
-grep -q 'gpu_color=00FF00' "$tmp/.local/share/goverlay/gameconfig/global/MangoHud.conf" \
-  && pass "goverlay copy retint" || bad "goverlay copy retint"
-grep -q 'gpu_stats' "$tmp/.local/share/goverlay/gameconfig/global/MangoHud.conf" \
-  && pass "goverlay metrics kept" || bad "goverlay metrics kept"
+grep -q '^core_load' "$tmp/MangoHud/MangoHud.conf" \
+  && bad "existing conf stays layout-only" || pass "existing conf stays layout-only"
 
 "$here/bin/omahud" preview fixture >/dev/null
 [[ -f $tmp/cache/previews/fixture.png ]] && pass "preview png" || bad "preview png"
@@ -92,6 +89,45 @@ grep -q '"appearance.extenders"' "$menu" && pass "menu parent" || bad "menu pare
 "$here/bin/omahud" clear --quiet
 grep -q 'background_color=000000' "$tmp/MangoHud/MangoHud.conf" && pass "clear restore" || bad "clear restore"
 grep -q 'gpu_stats' "$tmp/MangoHud/MangoHud.conf" && pass "metrics after clear" || bad "metrics after clear"
+
+# Hardware-only stock theme gate: Omarchy hides built-ins for other machines
+# (anduril-bluechip is ARM-only). The pickers must not offer it on x86 while
+# still keeping a user-installed theme that carries the same hardware file.
+stock="${OMARCHY_PATH}/themes"
+mkdir -p "$stock/stock-ok" "$stock/arm-only" "$tmp/.config/omarchy/themes/user-arm-only"
+for theme_dir in "$stock/stock-ok" "$stock/arm-only" "$tmp/.config/omarchy/themes/user-arm-only"; do
+  cp "$tmp/.config/omarchy/themes/fixture/colors.toml" "$theme_dir/colors.toml"
+done
+printf 'anduril,bluechip\n' >"$stock/arm-only/hardware"
+printf 'anduril,bluechip\n' >"$tmp/.config/omarchy/themes/user-arm-only/hardware"
+listed=$("$here/bin/omahud" list)
+grep -qx 'stock-ok' <<<"$listed" && pass "stock theme listed" || bad "stock theme listed"
+grep -qx 'user-arm-only' <<<"$listed" && pass "user hardware theme kept" || bad "user hardware theme kept"
+grep -qx 'arm-only' <<<"$listed" && bad "stock hardware theme hidden" || pass "stock hardware theme hidden"
+
+# No conf yet: OmaHud writes the Omarchy top-left starter once, then only
+# retints it. Editing the starter must survive later theme switches, and clear
+# must restore the starter's neutral colors without deleting the layout.
+export OMAHUD_MANGOHUD_CONF="$tmp/starter/MangoHud.conf"
+export OMAHUD_STATE_DIR="$tmp/starter-state"
+export OMAHUD_CACHE_DIR="$tmp/starter-cache"
+"$here/bin/omahud" set fixture --quiet
+[[ -f $tmp/starter/MangoHud.conf ]] && pass "starter conf created" || bad "starter conf created"
+grep -q '^position=top-left' "$tmp/starter/MangoHud.conf" \
+  && pass "starter top-left" || bad "starter top-left"
+grep -q '^core_load' "$tmp/starter/MangoHud.conf" \
+  && pass "starter core rows" || bad "starter core rows"
+grep -q '^gpu_color=00FF00' "$tmp/starter/MangoHud.conf" \
+  && pass "starter themed" || bad "starter themed"
+printf 'custom_flag=1\n' >>"$tmp/starter/MangoHud.conf"
+"$here/bin/omahud" set fixture --quiet
+grep -q '^custom_flag=1' "$tmp/starter/MangoHud.conf" \
+  && pass "starter edits kept" || bad "starter edits kept"
+"$here/bin/omahud" clear --quiet
+grep -q '^position=top-left' "$tmp/starter/MangoHud.conf" \
+  && pass "clear keeps starter layout" || bad "clear keeps starter layout"
+grep -q '^background_color=000000' "$tmp/starter/MangoHud.conf" \
+  && pass "clear restores starter colors" || bad "clear restores starter colors"
 
 omarchy plugin validate "$here" && pass "omarchy plugin validate" || bad "validate"
 

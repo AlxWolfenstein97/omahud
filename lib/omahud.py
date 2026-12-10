@@ -502,15 +502,10 @@ def save_png_atomic(img: Image.Image, dest: Path) -> None:
 
 
 def bust_image_picker_cache(preview_root: Path) -> None:
-    try:
-        os.utime(preview_root, None)
-    except OSError:
-        pass
-    cache_home = home() / ".cache"
-    for pattern in ("omarchy-menu-images*", "menu-images*"):
-        for path in cache_home.glob(pattern):
-            if path.is_file():
-                path.unlink(missing_ok=True)
+    omakit.bust_image_picker_cache(
+        preview_root,
+        Path(os.environ.get("OMAHUD_IMAGE_SELECTOR_CACHE", home() / ".cache/omarchy/image-selector")),
+    )
 
 
 def _rgb_strip(value: str) -> tuple[int, int, int]:

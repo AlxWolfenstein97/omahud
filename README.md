@@ -22,8 +22,9 @@ omarchy plugin add https://github.com/AlxWolfenstein97/omahud.git --enable
 ```
 
 The second line asks before it adds a MangoHud entry to your Appearance menu
-and keeps the overlay in step with theme switches. Add `--yes` to skip the
-questions.
+and keeps the overlay in step with theme switches. If Pillow (`python-pillow`,
+which draws the picker's pictures) isn't installed yet, it offers to install
+that too. Add `--yes` to answer yes to everything.
 
 ## Use it
 
@@ -137,7 +138,7 @@ Same idea for other apps: [OmaOBS](https://github.com/AlxWolfenstein97/omaobs),
 longer story of the family.
 
 <details>
-<summary><strong>How it works</strong> (for maintainers and the curious)</summary>
+<summary><strong>How it works</strong> (for marketplace review and the curious)</summary>
 
 ### What it writes
 

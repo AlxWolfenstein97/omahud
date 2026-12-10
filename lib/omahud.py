@@ -501,13 +501,6 @@ def save_png_atomic(img: Image.Image, dest: Path) -> None:
             pass
 
 
-def bust_image_picker_cache(preview_root: Path) -> None:
-    omakit.bust_image_picker_cache(
-        preview_root,
-        Path(os.environ.get("OMAHUD_IMAGE_SELECTOR_CACHE", home() / ".cache/omarchy/image-selector")),
-    )
-
-
 def _rgb_strip(value: str) -> tuple[int, int, int]:
     return hex_to_rgb("#" + value.lstrip("#"))
 
@@ -797,7 +790,6 @@ def generate_all_previews() -> list[Path]:
                 out.append(fut.result())
             except Exception as exc:  # noqa: BLE001
                 note(f"preview failed for {futures[fut]}: {exc}")
-    bust_image_picker_cache(root)
     return out
 
 

@@ -34,7 +34,7 @@ marketplace notes live in [Chroma](https://github.com/AlxWolfenstein97/chroma).
 | Paint, not layout | Only color keys are written. With no conf, MangoHud keeps its own default layout; with yours, every metric stays. |
 | Live reload | Patch the conf; MangoHud picks it up mid-session. No game restart to judge a tint. |
 | Carousel-safe | Mockups are 1536×864 with an ~8% side inset so the Appearance tile crop does not chop the top-left panel. |
-| Snappy pickers | Mockups warm in parallel across CPU cores and **skip tiles whose `colors.toml` (and layout version) haven’t changed** — reopen is near-instant. On par with Omarchy’s stock Appearance carousels. |
+| Snappy pickers | Mockups warm in parallel across CPU cores and **skip tiles whose `colors.toml` (and layout version) haven’t changed**. Reopening with nothing changed takes about 60 ms, against about 10 ms for Omarchy’s own theme picker; both stay under the tenth of a second where a wait starts to show. |
 
 The applied conf *is* your real MangoHud file; only the paint moves. Picker art
 draws MangoHud's default layout over a themed cube field (True Theme Vibe), same idea as

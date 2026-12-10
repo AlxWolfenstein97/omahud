@@ -10,7 +10,7 @@ or yours.**
 ## Install
 
 OmaHud colors MangoHud, so install MangoHud first: pick **Install > Gaming >
-Gaming Tools** in the Omarchy menu (`Super + Alt + Space`). It installs
+Gaming Tools** in the Omarchy menu. It installs
 MangoHud, Gamescope and GameMode and shows you the Steam launch options to use.
 
 Then add OmaHud. It's on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=io.github.alxwolfenstein97.omahud)

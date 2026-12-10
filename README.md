@@ -9,7 +9,11 @@ or yours.**
 
 ## Install
 
-OmaHud is on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=io.github.alxwolfenstein97.omahud)
+OmaHud colors MangoHud, so install MangoHud first: pick **Install > Gaming >
+Gaming Tools** in the Omarchy menu (`Super + Alt + Space`). It installs
+MangoHud, Gamescope and GameMode and shows you the Steam launch options to use.
+
+Then add OmaHud. It's on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=io.github.alxwolfenstein97.omahud)
 as a manual setup. Paste this into a terminal:
 
 ```bash
@@ -20,10 +24,6 @@ omarchy plugin add https://github.com/AlxWolfenstein97/omahud.git --enable
 The second line asks before it adds a MangoHud entry to your Appearance menu
 and keeps the overlay in step with theme switches. Add `--yes` to skip the
 questions.
-
-You need MangoHud itself too. Pick **Install > Gaming > Gaming Tools** in the
-Omarchy menu (`Super + Alt + Space`). It installs MangoHud, Gamescope and
-GameMode and shows you the Steam launch options to use.
 
 ## Use it
 

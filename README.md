@@ -21,7 +21,7 @@ omarchy plugin add https://github.com/AlxWolfenstein97/omahud.git --enable
 ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/install.sh
 ```
 
-The second line asks before it adds a MangoHud entry to your Appearance menu
+The second line asks before it adds a Game Overlay entry to your Appearance menu
 and keeps the overlay in step with theme switches. If Pillow (`python-pillow`,
 which draws the picker's pictures) isn't installed yet, it offers to install
 that too. Add `--yes` to answer yes to everything.
@@ -30,7 +30,7 @@ that too. Add `--yes` to answer yes to everything.
 
 - **Switch themes as usual.** The overlay picks up the new colors on its own,
   even while a game is running.
-- **Pick a look by hand** in **Appearance > Extenders > MangoHud**. It's the
+- **Pick a look by hand** in **Appearance > Extenders > Game Overlay**. It's the
   same image picker as Theme and Background, with one picture per installed
   theme.
 - **Mix themes.** Pick a different theme there than your desktop's, and the
@@ -151,8 +151,8 @@ longer story of the family.
   `~/.local/state/omarchy/omahud/color-backups/`. `omahud clear`, uninstall
   and the family wipe restore from it.
 - **The Appearance menu entry**, between `// omahud:start` markers. Install
-  keeps the Extenders in one order (`Cursor`, `OBS`, `Boot`, `TTYColors`, `MangoHud`,
-  `LibreOffice`) under a shared lock, and removes leftover rows of siblings
+  keeps the Extenders in one order (`Boot Menu`, `Console`, `OBS Studio`, `Office`, `Game Overlay`,
+  `Pointer`; [Chroma's README](https://github.com/AlxWolfenstein97/chroma#the-extenders-menu) says why) under a shared lock, and removes leftover rows of siblings
   whose folder was deleted without their uninstaller.
 - **A theme-set hook** at `~/.config/omarchy/hooks/theme-set.d/omahud`,
   marked `# omahud:managed-hook v1`. A same-named hook from someone else is

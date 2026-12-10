@@ -815,9 +815,9 @@ def install_menu_entry() -> None:
             "appearance.extenders.mangohud",
             {
                 "icon": "󰡦",
-                "label": "MangoHud",
-                "aliases": ["hud", "mangohud", "fps"],
-                "description": "Retint MangoHud from any Omarchy palette; colors only, your layout stays",
+                "label": "Game Overlay",
+                "aliases": ["game overlay", "hud", "mangohud", "fps", "overlay"],
+                "description": "Color MangoHud's in-game overlay from any Omarchy theme; your layout stays",
                 "action": menu_action(),
             },
         )
@@ -990,8 +990,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("switcher", help="Open image picker; print chosen theme slug").set_defaults(
         func=cmd_switcher
     )
-    sub.add_parser("install-menu", help="Add Appearance → Extenders → MangoHud").set_defaults(func=cmd_install_menu)
-    sub.add_parser("uninstall-menu", help="Remove Appearance → Extenders → MangoHud").set_defaults(
+    sub.add_parser("install-menu", help="Add Appearance → Extenders → Game Overlay").set_defaults(func=cmd_install_menu)
+    sub.add_parser("uninstall-menu", help="Remove Appearance → Extenders → Game Overlay").set_defaults(
         func=cmd_uninstall_menu
     )
     return parser

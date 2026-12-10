@@ -96,7 +96,7 @@ against MangoHud 0.8.4:
   theme anyway.
 
 Save what it gives you as `~/.config/MangoHud/MangoHud.conf`, above OmaHud's
-block if there is one. The overlay picks it up on the next game start.
+block if there is one, then start a game to see it.
 
 If you use Goverlay anyway, OmaHud repaints whatever it saves the next time
 the theme changes.

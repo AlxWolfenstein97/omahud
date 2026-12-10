@@ -44,9 +44,9 @@ the top-left corner. To choose what it shows and where, write the settings
 into `~/.config/MangoHud/MangoHud.conf`, one per line. OmaHud paints whatever
 you set up there and never touches anything but colors.
 
-This is the layout from the picture below, the one OmaHud started with in
-September 2026: GPU and VRAM, CPU and RAM, then FPS, frame time and the
-frametime graph, on the middle of the left edge. Paste it at the top of
+Here's the layout OmaHud started with in September 2026: GPU and VRAM, CPU
+and RAM, then FPS, frame time and the frametime graph, on the middle of the
+left edge. Paste it at the top of
 `~/.config/MangoHud/MangoHud.conf`, above OmaHud's block, as a starting point:
 
 ```ini
@@ -66,7 +66,11 @@ frametime
 frame_timing
 ```
 
-![That layout live in vkcube, painted Hackerman by OmaHud](reference-mangohud-september.png)
+The picker draws whatever layout you set up, so after pasting this, every
+picture in **Appearance > Extenders > Game Overlay** looks like this one, in
+its own theme's colors:
+
+![OmaHud's picture of that layout in Hackerman: GPU, VRAM, CPU, RAM, the engine row and the graph on the left, the cube moved aside](preview-layout.png)
 
 `legacy_layout=0` makes MangoHud show the rows in the order they're written.
 Leave it out and VRAM and RAM move below CPU. Every setting MangoHud knows is

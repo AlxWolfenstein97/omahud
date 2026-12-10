@@ -151,7 +151,7 @@ longer story of the family.
   `~/.local/state/omarchy/omahud/color-backups/`. `omahud clear`, uninstall
   and the family wipe restore from it.
 - **The Appearance menu entry**, between `// omahud:start` markers. Install
-  keeps the Extenders in one order (`Cursor`, `OBS`, `Boot`, `VT`, `HUD`,
+  keeps the Extenders in one order (`Cursor`, `OBS`, `Boot`, `TTYColors`, `MangoHud`,
   `LibreOffice`) under a shared lock, and removes leftover rows of siblings
   whose folder was deleted without their uninstaller.
 - **A theme-set hook** at `~/.config/omarchy/hooks/theme-set.d/omahud`,

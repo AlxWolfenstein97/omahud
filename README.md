@@ -12,7 +12,7 @@ theme dropped a full `mangohud.conf.tpl` over the whole file (Asphalt-era
 experiments, Catppuccin Mango packs). Your desktop wore Hackerman neon; the HUD
 either ignored it or wiped your metrics layout on every switch.
 
-OmaHud closes that gap the same way Appearance → Unlock works for Plymouth: a
+OmaHud closes that gap the way Appearance → Theme works: a
 labelled image picker, one mockup per installed theme, and an apply step that
 only ever writes `*_color` keys. Existing hand-tuned confs keep every metric,
 position and keybind. Pick once, or let `omarchy theme set` keep the HUD in lockstep forever
@@ -50,8 +50,8 @@ keeps pace after that). Same idea as OmaOBS / OmaCursor / OmaBoot.
 
 ## What you get
 
-- **Appearance → Extenders → MangoHud** in the Omarchy menu — same carousel picker as Unlock /
-  Theme / OBS / Cursors / Boot.
+- **Appearance → Extenders → MangoHud** in the Omarchy menu — the same image
+  picker Omarchy uses for Theme and Background.
 - **Live theme discovery** — every Omarchy theme with a `colors.toml` under
   `~/.config/omarchy/themes` or `$OMARCHY_PATH/themes`. Stock themes built for
   other hardware are hidden, matching `omarchy theme list`.
@@ -75,7 +75,7 @@ keeps pace after that). Same idea as OmaOBS / OmaCursor / OmaBoot.
   OmaHud and removes its block. A conf OmaHud created is deleted again once
   nothing of yours is left in it.
 - **Stable Extender order** — install normalizes extender blocks under a shared
-  flock (`Cursors` → `OBS` → `Boot` → `VT` → `HUD`) so quiet / itemised
+  flock (`Cursor` → `OBS` → `Boot` → `VT` → `HUD` → `LibreOffice`) so quiet / itemised
   enables don’t race or shuffle the menu.
 
 ## Layout: MangoHud's or yours

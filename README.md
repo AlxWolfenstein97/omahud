@@ -194,7 +194,7 @@ short form ("6.8–7.1 ms"). A panel in the top or bottom center can't get
 narrower, so the cube moves below or above it (the theme label counts as
 part of the panel), shrinking a little if the space is tight, and the floor
 moves with it so the cube never floats. That covers all eight positions
-MangoHud offers; it has no middle center.
+MangoHud offers.
 
 Pictures render in parallel and skip themes whose `colors.toml` and layout
 haven't changed. The cache keys on the layout read from the file, not the file

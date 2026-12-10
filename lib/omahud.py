@@ -109,7 +109,6 @@ COLOR_KEYS_SINGLE = (
     "battery_color",
     "network_color",
     "io_color",
-    "gpu_fan_color",
     "horizontal_separator_color",
 )
 COLOR_KEYS_TRIPLE = (
@@ -217,7 +216,6 @@ def palette_from_theme(slug: str) -> dict[str, str]:
         "battery_color": strip_hex(green),
         "network_color": strip_hex(cyan),
         "io_color": strip_hex(yellow),
-        "gpu_fan_color": strip_hex(cyan),
         "gpu_load_color": ",".join(strip_hex(c) for c in (fg, orange, red)),
         "cpu_load_color": ",".join(strip_hex(c) for c in (fg, orange, red)),
         # fps_color is low→high (red, yellow, green) in typical presets

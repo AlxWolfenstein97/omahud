@@ -12,17 +12,32 @@ from __future__ import annotations
 
 import argparse
 import json
-import multiprocessing as mp
 import os
 import re
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from functools import lru_cache
 from pathlib import Path
 
-
+import omakit
+from omakit import (
+    atomic_write,
+    ensure_extender_parent,
+    hex_to_rgb,
+    input_token as _input_token,
+    normalize_style_extender_menu_order,
+    omarchy_path,
+    parse_hex,
+    pretty_name,
+    preview_fresh as _preview_fresh,
+    preview_meta_path as _preview_meta_path,
+    prewarm_picker_cache as _prewarm_picker_cache,
+    read_colors_toml,
+    remove_marked,
+    slugify,
+    write_preview_meta as _write_preview_meta,
+)
 
 
 class _PilProxy:
@@ -57,7 +72,6 @@ ImageDraw = _PilProxy("ImageDraw")
 ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
-HEX_RE = re.compile(r"^#?[0-9A-Fa-f]{6}$")
 MOCKUP_LAYOUT_VERSION = "11"
 MOCKUP_SIZE = (1536, 864)
 # Tint the field/cube from each palette so carousel tiles look like their
@@ -110,21 +124,10 @@ COLOR_KEYS = COLOR_KEYS_SINGLE + COLOR_KEYS_TRIPLE
 
 MENU_START = "  // omahud:start"
 MENU_END = "  // omahud:end"
-STYLE_EXTENDER_BLOCKS = (
-    "omacursor",
-    "omaobs",
-    "omaboot",
-    "omavt",
-    "omahud",
-)
 
 
 def home() -> Path:
     return Path(os.environ.get("OMAHUD_HOME", Path.home())).expanduser()
-
-
-def omarchy_path() -> Path:
-    return Path(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"))
 
 
 def plugin_dir() -> Path:
@@ -157,130 +160,21 @@ def note(msg: str) -> None:
     print(f"omahud: {msg}", file=sys.stderr)
 
 
-def slugify(name: str) -> str:
-    cleaned = re.sub(r"<[^>]+>", "", name or "")
-    return cleaned.strip().lower().replace(" ", "-")
-
-
-def pretty_name(slug: str) -> str:
-    return re.sub(
-        r"(^|-)([a-z])",
-        lambda m: (" " if m.group(1) == "-" else "") + m.group(2).upper(),
-        slugify(slug),
-    )
-
-
-def parse_hex(value: str, fallback: str) -> str:
-    raw = (value or fallback).strip().strip('"').strip("'")
-    if not HEX_RE.match(raw):
-        raw = fallback
-    if not raw.startswith("#"):
-        raw = "#" + raw
-    return raw.lower()
-
-
-def hex_to_rgb(value: str) -> tuple[int, int, int]:
-    h = parse_hex(value, "#000000").lstrip("#")
-    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-
-
 def strip_hex(value: str) -> str:
     """MangoHud wants RRGGBB without '#'."""
     return parse_hex(value, "#ffffff").lstrip("#").upper()
 
 
-def atomic_write(path: Path, text: str, mode: int = 0o644) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
-    try:
-        os.fchmod(fd, mode)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
-        os.replace(tmp, path)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
-
-
-def read_colors_toml(path: Path) -> dict[str, str]:
-    data: dict[str, str] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or "=" not in stripped:
-            continue
-        key, _, value = stripped.partition("=")
-        data[key.strip()] = value.strip().strip('"').strip("'")
-    return data
-
-
 def theme_dir(slug: str) -> Path | None:
-    slug = slugify(slug)
-    for root in (paths()["user_themes"], paths()["stock_themes"]):
-        candidate = root / slug
-        if (candidate / "colors.toml").is_file():
-            return candidate
-    return None
-
-
-def _theme_available(entry: Path, root: Path) -> bool:
-    """Respect Omarchy's hardware-only gate for stock themes.
-
-    A built-in theme for another machine ships a ``hardware`` file listing the
-    device-tree compatible strings it targets (for example the ARM-only
-    anduril-bluechip theme).  Omarchy's own ``omarchy theme list`` hides those;
-    extenders scan the stock theme directory directly and must apply the same
-    gate so they never offer a theme that cannot work here.  User themes are
-    never gated: dropping one in ~/.config/omarchy/themes is an explicit choice.
-    """
-    hardware = entry / "hardware"
-    if root != paths()["stock_themes"] or not hardware.is_file():
-        return True
-    try:
-        wanted = {
-            line.strip().lower()
-            for line in hardware.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        }
-    except OSError:
-        return True
-    if not wanted:
-        return True
-    for source in (
-        Path("/proc/device-tree/compatible"),
-        Path("/sys/firmware/devicetree/base/compatible"),
-    ):
-        try:
-            data = source.read_bytes()
-        except OSError:
-            continue
-        have = {
-            item.decode("utf-8", "replace").strip().lower()
-            for item in data.split(b"\0")
-            if item.strip()
-        }
-        return bool(wanted & have)
-    return False
+    return omakit.theme_dir(slug, paths()["user_themes"], paths()["stock_themes"])
 
 
 def list_theme_slugs() -> list[str]:
-    found: set[str] = set()
-    for root in (paths()["user_themes"], paths()["stock_themes"]):
-        if not root.is_dir():
-            continue
-        for entry in root.iterdir():
-            if entry.is_dir() and (entry / "colors.toml").is_file() and _theme_available(entry, root):
-                found.add(entry.name)
-    return sorted(found)
+    return omakit.list_theme_slugs(paths()["user_themes"], paths()["stock_themes"])
 
 
 def current_omarchy_slug() -> str | None:
-    name_path = paths()["current_theme_name"]
-    if name_path.is_file():
-        return slugify(name_path.read_text(encoding="utf-8").strip())
-    return None
+    return omakit.current_omarchy_slug(paths()["current_theme_name"])
 
 
 def current_omahud_slug() -> str | None:
@@ -583,38 +477,8 @@ def try_ui_font(size: int) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def _input_token(path: Path | None) -> str:
-    if path is None:
-        return "none"
-    try:
-        st = path.stat()
-    except OSError:
-        return "missing"
-    return f"{st.st_mtime_ns}:{st.st_size}"
-
-
 def preview_path(slug: str) -> Path:
     return paths()["cache"] / "previews" / f"{slugify(slug)}.png"
-
-
-def _preview_meta_path(dest: Path) -> Path:
-    return Path(str(dest) + ".meta")
-
-
-def _preview_fresh(dest: Path, fingerprint: str) -> bool:
-    if not dest.is_file():
-        return False
-    try:
-        return _preview_meta_path(dest).read_text(encoding="utf-8").strip() == fingerprint
-    except OSError:
-        return False
-
-
-def _write_preview_meta(dest: Path, fingerprint: str) -> None:
-    try:
-        _preview_meta_path(dest).write_text(fingerprint + "\n", encoding="utf-8")
-    except OSError:
-        pass
 
 
 def _preview_fingerprint(slug: str) -> str:
@@ -895,7 +759,6 @@ def render_mockup(
     return dest
 
 
-
 def generate_preview(slug: str, *, force: bool = False) -> Path:
     dest = preview_path(slug)
     fp = _preview_fingerprint(slug)
@@ -931,11 +794,8 @@ def generate_all_previews() -> list[Path]:
     # Respect CPU affinity (containers, taskset); fall back on older Pythons.
     cpus = getattr(os, "process_cpu_count", os.cpu_count)() or 2
     workers = max(1, min(len(dirty), cpus))
-    try:
-        ctx = mp.get_context("fork")
-    except ValueError:
-        ctx = mp.get_context()
-    with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
+    from concurrent.futures import as_completed  # only when rendering
+    with omakit.preview_pool(workers) as pool:
         futures = {pool.submit(_warm_one, s): s for s in dirty}
         for fut in as_completed(futures):
             try:
@@ -949,75 +809,11 @@ def generate_all_previews() -> list[Path]:
 # --------------------------------------------------------------------------- menu
 
 
-def remove_marked(content: str, start: str, end: str) -> str:
-    pattern = re.compile(re.escape(start) + r".*?" + re.escape(end) + r"\n?", re.S)
-    return pattern.sub("", content)
-
-
-def normalize_style_extender_menu_order(menu_path: Path) -> None:
-    if not menu_path.is_file():
-        return
-    text = menu_path.read_text(encoding="utf-8")
-    found: dict[str, str] = {}
-    for name in STYLE_EXTENDER_BLOCKS:
-        start, end = f"  // {name}:start", f"  // {name}:end"
-        pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.S)
-        match = pattern.search(text)
-        if not match:
-            continue
-        found[name] = match.group(0).strip("\n")
-        text = pattern.sub("", text)
-    if not found:
-        return
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    blocks = "\n\n".join(found[name] for name in STYLE_EXTENDER_BLOCKS if name in found)
-    idx = text.rfind("}")
-    if idx < 0:
-        return
-    head, tail = text[:idx].rstrip(), text[idx:]
-    if head and not head.endswith("\n"):
-        head += "\n"
-    new = head + "\n" + blocks + "\n" + tail
-    if not new.endswith("\n"):
-        new += "\n"
-    try:
-        old = menu_path.read_text(encoding="utf-8")
-    except OSError:
-        old = ""
-    if new != old:
-        atomic_write(menu_path, new)
-
-
 def menu_action() -> str:
     plug = str(plugin_dir())
     return (
         f'theme="$({plug}/bin/omahud-switcher)"; '
         f'[[ -n $theme ]] && {plug}/bin/omahud-set "$theme"'
-    )
-
-
-EXTENDER_PARENT = '  "appearance.extenders": {"icon": "\U000f03d8", "label": "Extenders"},'
-
-
-def ensure_extender_parent(content: str) -> str:
-    """Define the shared Appearance → Extenders row once, before its children."""
-    if re.search(r'^[ \t]*"appearance\.extenders"[ \t]*:', content, re.M):
-        return content
-    brace = content.find("{")
-    if brace < 0:
-        raise RuntimeError("menu config has no root object")
-    return content[: brace + 1] + "\n" + EXTENDER_PARENT + content[brace + 1 :]
-
-
-def prune_extender_parent(content: str) -> str:
-    """Drop the shared parent once the last extender child is gone."""
-    if re.search(r'"appearance\.extenders\.[^"]+"', content):
-        return content
-    return re.sub(
-        r'^[ \t]*"appearance\.extenders"[ \t]*:[ \t]*\{[^\n]*\},[ \t]*\n?',
-        "",
-        content,
-        flags=re.M,
     )
 
 
@@ -1052,13 +848,7 @@ def install_menu_entry() -> None:
 
 
 def uninstall_menu_entry() -> None:
-    path = paths()["menu"]
-    if not path.is_file():
-        return
-    content = path.read_text(encoding="utf-8")
-    if MENU_START in content:
-        content = remove_marked(content, MENU_START, MENU_END)
-        atomic_write(path, prune_extender_parent(content))
+    omakit.uninstall_menu_entry(paths()["menu"], MENU_START, MENU_END)
 
 
 # --------------------------------------------------------------------------- commands
@@ -1101,51 +891,6 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
 def cmd_clear(args: argparse.Namespace) -> int:
     return restore_backup(quiet=bool(args.quiet))
-
-
-def _prewarm_picker_cache(preview_root: Path) -> None:
-    """Warm omarchy-menu-images' thumbnail cache in the background.
-
-    Otherwise the first real open spends ~100 ms turning our already
-    1536x864 tiles into the picker's JPEG cache. --cache-only does that and
-    exits, so run it detached and at low priority: install stays quick and
-    the picker opens from a warm cache.
-    """
-    if not preview_root.is_dir():
-        return
-    command = [
-        "timeout",
-        "120",
-        "nice",
-        "-n",
-        "10",
-        "ionice",
-        "-c",
-        "3",
-        "omarchy-menu-images",
-        "--cache-only",
-        str(preview_root),
-    ]
-    try:
-        subprocess.Popen(
-            command,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-    except OSError:
-        # A trimmed system may lack nice/ionice; the picker still works.
-        try:
-            subprocess.Popen(
-                ["omarchy-menu-images", "--cache-only", str(preview_root)],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-        except OSError:
-            pass
 
 
 def cmd_preview(args: argparse.Namespace) -> int:

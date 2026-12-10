@@ -72,7 +72,7 @@ ImageDraw = _PilProxy("ImageDraw")
 ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
-MOCKUP_LAYOUT_VERSION = "11"
+MOCKUP_LAYOUT_VERSION = "12"
 MOCKUP_SIZE = (1536, 864)
 # Tint the field/cube from each palette so carousel tiles look like their
 # own game instead of the same grey void with differently coloured HUD text.
@@ -658,18 +658,20 @@ def render_mockup(
         draw.line((i, horizon, i + (i - w // 2) // 8, h), fill=colors["grid"])
     for j in range(horizon, h, 36):
         draw.line((0, j, w, j), fill=colors["grid"])
-    # Cube sits right of the HUD cluster, not underneath it.
-    cx, cy = w - 420, int(h * 0.53)
-    cube = [(cx - 90, cy), (cx, cy - 55), (cx + 90, cy), (cx, cy + 55)]
-    draw.polygon(cube, fill=colors["cube_top"], outline=colors["cube_edge"])
+    # Cube sits dead center: the Appearance picker shows the middle seventh of
+    # each tile as a stripe, so the theme's cube colors show there too.
+    cx, cy = w // 2, int(h * 0.56)
+    hw, hd, tall = 160, 96, 150  # half width, half depth, side height
+    top = [(cx - hw, cy), (cx, cy - hd), (cx + hw, cy), (cx, cy + hd)]
     draw.polygon(
-        [(cx - 90, cy), (cx, cy + 55), (cx, cy + 95), (cx - 90, cy + 40)],
+        [(cx - hw, cy), (cx, cy + hd), (cx, cy + hd + tall), (cx - hw, cy + tall)],
         fill=colors["cube_left"],
     )
     draw.polygon(
-        [(cx + 90, cy), (cx, cy + 55), (cx, cy + 95), (cx + 90, cy + 40)],
+        [(cx + hw, cy), (cx, cy + hd), (cx, cy + hd + tall), (cx + hw, cy + tall)],
         fill=colors["cube_right"],
     )
+    draw.polygon(top, fill=colors["cube_top"], outline=colors["cube_edge"])
 
     panel_bg = _rgb_strip(palette["background_color"])
     light_panel = _luma(panel_bg) >= MOCKUP_LIGHT_LUMA

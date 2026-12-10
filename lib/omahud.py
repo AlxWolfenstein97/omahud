@@ -873,18 +873,32 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 
 def cmd_set(args: argparse.Namespace) -> int:
-    return apply_theme(args.theme, quiet=bool(args.quiet))
+    rc = apply_theme(args.theme, quiet=bool(args.quiet))
+    if rc == 0:
+        pinned = omakit.record_pick(paths()["state"], slugify(args.theme), current_omarchy_slug())
+        if not args.quiet:
+            note(f"pinned to {slugify(args.theme)}; `omahud follow` follows the desktop again"
+                 if pinned else "following the desktop theme")
+    return rc
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
-    slug = current_omarchy_slug()
+    slug = omakit.sync_slug(paths()["state"], current_omarchy_slug(), lambda s: theme_dir(s) is not None)
     if not slug:
         note("no current Omarchy theme")
         return 1
     return apply_theme(slug, quiet=bool(args.quiet))
 
 
+def cmd_follow(args: argparse.Namespace) -> int:
+    omakit.clear_pin(paths()["state"])
+    if not args.quiet:
+        note("following the desktop theme")
+    return cmd_sync(args)
+
+
 def cmd_clear(args: argparse.Namespace) -> int:
+    omakit.clear_pin(paths()["state"])
     return restore_backup(quiet=bool(args.quiet))
 
 
@@ -963,9 +977,13 @@ def build_parser() -> argparse.ArgumentParser:
     setter.add_argument("--quiet", action="store_true")
     setter.set_defaults(func=cmd_set)
 
-    sync = sub.add_parser("sync", help="Retint from the current Omarchy desktop theme")
+    sync = sub.add_parser("sync", help="Retint from the pinned theme, or the desktop theme when nothing is pinned")
     sync.add_argument("--quiet", action="store_true")
     sync.set_defaults(func=cmd_sync)
+
+    follow = sub.add_parser("follow", help="Stop pinning a theme and follow the desktop again")
+    follow.add_argument("--quiet", action="store_true")
+    follow.set_defaults(func=cmd_follow)
 
     clear = sub.add_parser("clear", help="Restore colors from the pre-OmaHud backup")
     clear.add_argument("--quiet", action="store_true")

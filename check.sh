@@ -160,4 +160,25 @@ grep -q 'hook_is_ours' "$here/install.sh" "$here/uninstall.sh" \
 grep -q 'backed up foreign hook' "$here/install.sh" \
   && pass "foreign hook backup" || bad "foreign hook backup missing"
 
+# Theme mixing: a different theme pins; the desktop's own theme or `follow` unpins.
+export OMAHUD_STATE_DIR="$tmp/state"
+mkdir -p "$tmp/.local/state/omarchy/current" "$tmp/.config/omarchy/themes/second"
+printf 'fixture\n' >"$tmp/.local/state/omarchy/current/theme.name"
+sed 's/^accent = .*/accent = "#33CC66"/' "$tmp/.config/omarchy/themes/fixture/colors.toml" >"$tmp/.config/omarchy/themes/second/colors.toml"
+"$here/bin/omahud" set second --quiet
+[[ $(cat "$tmp/state/pin" 2>/dev/null) == second ]] && pass "picking another theme pins it" || bad "picking another theme pins it"
+"$here/bin/omahud" sync --quiet
+[[ $("$here/bin/omahud" current) == second ]] && pass "desktop sync keeps the pin" || bad "desktop sync keeps the pin"
+"$here/bin/omahud" set fixture --quiet
+[[ ! -e $tmp/state/pin ]] && pass "picking the desktop theme unpins" || bad "picking the desktop theme unpins"
+"$here/bin/omahud" set second --quiet
+"$here/bin/omahud" follow --quiet
+[[ ! -e $tmp/state/pin && $("$here/bin/omahud" current) == fixture ]] && pass "follow unpins and catches up" || bad "follow unpins and catches up"
+"$here/bin/omahud" set second --quiet
+rm -r "$tmp/.config/omarchy/themes/second"
+"$here/bin/omahud" sync --quiet
+[[ ! -e $tmp/state/pin && $("$here/bin/omahud" current) == fixture ]] && pass "a removed pinned theme falls back to the desktop" || bad "a removed pinned theme falls back to the desktop"
+"$here/bin/omahud" set second --quiet 2>/dev/null || true
+[[ ! -e $tmp/state/pin ]] && pass "a failed set does not pin" || bad "a failed set does not pin"
+
 printf 'omahud check: all good\n'

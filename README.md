@@ -68,6 +68,9 @@ keeps pace after that). Same idea as OmaOBS / OmaCursor / OmaBoot.
   stay distinct from RAM.
 - **Live in-game retint** — MangoHud re-reads the conf; no game restart.
 - **theme-set hook** — `omarchy theme set …` keeps HUD colors in step.
+- **Theme mixing** — pick a different theme than the desktop's and the HUD
+  keeps it through desktop theme switches. Pick the desktop's own theme, or
+  run `omahud follow`, and it follows the desktop again.
 - **Escape hatch** — `omahud clear` puts back the colors your conf had before
   OmaHud and removes its block. A conf OmaHud created is deleted again once
   nothing of yours is left in it.
@@ -206,9 +209,10 @@ CLI:
 ```sh
 omahud list
 omahud show tokyo-night
-omahud set tokyo-night      # pin HUD to that palette
-omahud sync                 # follow current Omarchy theme
-omahud clear                # restore pre-OmaHud colors
+omahud set tokyo-night      # pin HUD to that palette (the desktop's own theme unpins)
+omahud follow               # stop pinning, follow the desktop
+omahud sync                 # apply the pin, or the desktop's theme
+omahud clear                # restore pre-OmaHud colors, unpinned
 omahud preview              # warm all mockups
 omahud switcher             # picker → prints slug
 omahud current

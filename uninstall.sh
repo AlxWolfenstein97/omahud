@@ -111,7 +111,7 @@ if hook_is_ours "$hooks/omahud"; then
 elif [[ -f $hooks/omahud ]]; then
   note "keeping $hooks/omahud (not an OmaHud hook)"
 fi
-rm -f "$state/armed-theme-hook" "$state/armed-style-menu"
+rm -f "$state/armed-theme-hook" "$state/armed-style-menu" "$state/pin"
 
 # Remember packages *this* install pulled before wiping state.
 mapfile -t pkgs_we_pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/null || true)

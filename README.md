@@ -70,7 +70,7 @@ The picker draws whatever layout you set up, so after pasting this, every
 picture in **Appearance > Extenders > Game Overlay** looks like this one, in
 its own theme's colors:
 
-![OmaHud's picture of that layout in Hackerman: GPU, VRAM, CPU, RAM, the engine row and the graph on the left, the cube moved aside](preview-layout.png)
+![OmaHud's picture of that layout in Hackerman: GPU, VRAM, CPU, RAM, the engine row and the graph on the left, the panel trimmed to leave the cube room](preview-layout.png)
 
 `legacy_layout=0` makes MangoHud show the rows in the order they're written.
 Leave it out and VRAM and RAM move below CPU. Every setting MangoHud knows is
@@ -187,9 +187,11 @@ MangoHud keeps its default rows (GPU, CPU, the engine row with FPS and frame
 time, the frametime graph) unless a line turns one off with `=0`, and adds
 `vram`, `ram`, `gpu_temp` and `cpu_temp` when asked. With `legacy_layout=0`,
 only the listed rows show, in file order. `position` places the panel. Color
-lines are ignored. The cube stays centered unless your overlay would cover it;
-then it slides sideways into the free space, like a game camera keeping its
-subject in view.
+lines are ignored. The cube always stays centered side to side, so the picker's
+side stripes show it. An overlay that would reach it gets trimmed: a panel on
+the left or right stops short of the cube, with the frametime caption in its
+short form ("6.8–7.1 ms"), and for a panel in the top or bottom center the
+cube steps down or up out of its way.
 
 Pictures render in parallel and skip themes whose `colors.toml` and layout
 haven't changed. The cache keys on the layout read from the file, not the file

@@ -74,7 +74,7 @@ ImageDraw = _PilProxy("ImageDraw")
 ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
-MOCKUP_LAYOUT_VERSION = "15"
+MOCKUP_LAYOUT_VERSION = "16"
 MOCKUP_SIZE = (1536, 864)
 # Tint the field/cube from each palette so carousel tiles look like their
 # own game instead of the same grey void with differently coloured HUD text.
@@ -790,22 +790,36 @@ def render_mockup(
         panel_y = h - SAFE_Y - panel_h - 48
     else:
         panel_y = SAFE_Y
-    # The cube sits dead center unless your overlay would cover it; then it
-    # slides sideways into the free space, like a game camera keeping its
-    # subject in view.
+    # The cube stays centered, so the picker's side stripes always show it.
+    # An overlay that would reach it is trimmed instead: a side panel stops
+    # short of the cube (the frametime caption switches to its short form),
+    # and for a centered panel the cube steps down or up out of its way.
     hw_c, hd_c, tall_c = 160, 96, 150
-    cube_top, cube_bot = int(h * 0.56) - hd_c, int(h * 0.56) + hd_c + tall_c
-    cube_cx = w // 2
-    if panel_y < cube_bot and panel_y + panel_h > cube_top \
-            and panel_x < cube_cx + hw_c and panel_x + panel_w > cube_cx - hw_c:
-        if pos.endswith("right"):
-            cube_cx = panel_x - 48 - hw_c
-        else:
-            cube_cx = panel_x + panel_w + 48 + hw_c
-        cube_cx = max(SAFE_X + hw_c, min(w - SAFE_X - hw_c, cube_cx))
+    gap = 28
+    cube_cx, cube_cy = w // 2, int(h * 0.56)
+    short_caption = False
+
+    def touches(cy: int) -> bool:
+        return (panel_y < cy + hd_c + tall_c + gap and panel_y + panel_h + gap > cy - hd_c
+                and panel_x < cube_cx + hw_c + gap and panel_x + panel_w + gap > cube_cx - hw_c)
+
+    if touches(cube_cy):
+        if pos.endswith("left"):
+            panel_w = min(panel_w, cube_cx - hw_c - gap - panel_x)
+            short_caption = True
+        elif pos.endswith("right"):
+            right = panel_x + panel_w
+            panel_x = max(panel_x, cube_cx + hw_c + gap)
+            panel_w = right - panel_x
+            short_caption = True
+        # The theme label sits under a top panel and over a bottom one.
+        elif pos.startswith("top"):
+            cube_cy = min(h - hd_c - tall_c - 8, panel_y + panel_h + 44 + gap + hd_c)
+        elif pos.startswith("bottom"):
+            cube_cy = max(hd_c + 8, panel_y - 44 - gap - hd_c - tall_c)
     # Cube sits dead center: the Appearance picker shows the middle seventh of
     # each tile as a stripe, so the theme's cube colors show there too.
-    cx, cy = cube_cx, int(h * 0.56)
+    cx, cy = cube_cx, cube_cy
     hw, hd, tall = 160, 96, 150  # half width, half depth, side height
     top = [(cx - hw, cy), (cx, cy - hd), (cx + hw, cy), (cx, cy + hd)]
     draw.polygon(
@@ -866,7 +880,7 @@ def render_mockup(
         elif key == "frame_timing":
             y += 12
             hud((col_label, y), "Frametime", engine, font_sm)
-            hud((col_value - 30, y), "min: 6.8ms, max: 7.1ms", text, font_sm)
+            hud((col_value - 30, y), "6.8–7.1 ms" if short_caption else "min: 6.8ms, max: 7.1ms", text, font_sm)
             y += 34
             gy = y + 43
             draw.line((col_label + 16, gy, panel_x + panel_w - 30, gy), fill=ft, width=3)

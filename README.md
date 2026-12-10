@@ -72,13 +72,34 @@ Leave it out and VRAM and RAM move below CPU. Every setting MangoHud knows is
 listed, one per line with a short note, in
 `/usr/share/doc/mangohud/MangoHud.conf.example`.
 
-### What about Goverlay?
+### Build one with checkboxes
 
-Back when it was young, Goverlay was a small window with checkboxes for these
-same lines: tick the stats you want, pick a corner, save. That is all the file
-above does, so you don't need it. It has since grown into a much bigger tool.
-If you use it anyway, OmaHud repaints whatever it saves the next time the
-theme changes.
+FixGamerHub's [MangoHud Config Generator](https://www.fixgamerhub.com/tools/mangohud-config-designer)
+does this in the browser: tick the stats you want, pick a corner, watch a
+sample overlay change, then copy or download the file. It's what Goverlay
+used to be back when it was young, a small window of checkboxes that saved
+these same lines, before it grew into the much bigger tool it is now.
+
+It's a good starting point with a few gaps, tested with the layout above
+against MangoHud 0.8.4:
+
+- **Its corner list stops at six.** `middle-left` and `middle-right` aren't
+  offered. Type them into **Import .conf** instead: it flags them but keeps
+  them.
+- **It keeps lines it doesn't know**, such as `legacy_layout` and the
+  `*_load_change` color switches, and moves them to the end of the file.
+- **It sorts the stats its own way**, FPS first. With `legacy_layout=0` that
+  order is what you see, so move the lines back by hand if you want them in
+  the order above. Without `legacy_layout=0`, MangoHud uses its own order and
+  the sorting doesn't matter.
+- **Its color settings don't matter here**: OmaHud repaints the file from your
+  theme anyway.
+
+Save what it gives you as `~/.config/MangoHud/MangoHud.conf`, above OmaHud's
+block if there is one. The overlay picks it up on the next game start.
+
+If you use Goverlay anyway, OmaHud repaints whatever it saves the next time
+the theme changes.
 
 ## Turn it off or remove it
 

@@ -72,7 +72,7 @@ ImageDraw = _PilProxy("ImageDraw")
 ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
-MOCKUP_LAYOUT_VERSION = "12"
+MOCKUP_LAYOUT_VERSION = "13"
 MOCKUP_SIZE = (1536, 864)
 # Tint the field/cube from each palette so carousel tiles look like their
 # own game instead of the same grey void with differently coloured HUD text.
@@ -698,8 +698,10 @@ def render_mockup(
     panel_x, panel_y = SAFE_X, SAFE_Y
     draw.rectangle((panel_x, panel_y, panel_x + panel_w, panel_y + panel_h), fill=panel_fill)
     col_label = panel_x + 10
-    col_value = panel_x + 290
-    col_ms = panel_x + 400
+    # Text stays left of x≈600: the picker's side stripes show the middle
+    # band (about 604-932 of 1536), and text sliced there reads as noise.
+    col_value = panel_x + 230
+    col_ms = panel_x + 336
     y = panel_y + 6
     row_h = 46
 

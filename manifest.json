@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.alxwolfenstein97.omahud",
   "name": "OmaHud",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "author": "AlxWolfenstein97",
   "license": "MIT",
   "description": "Appearance → Extenders → MangoHud: retint MangoHud from any Omarchy theme, colors only. Your layout (or MangoHud's default) stays.",

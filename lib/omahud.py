@@ -74,7 +74,7 @@ ImageDraw = _PilProxy("ImageDraw")
 ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
-MOCKUP_LAYOUT_VERSION = "14"
+MOCKUP_LAYOUT_VERSION = "15"
 MOCKUP_SIZE = (1536, 864)
 # Tint the field/cube from each palette so carousel tiles look like their
 # own game instead of the same grey void with differently coloured HUD text.
@@ -733,21 +733,6 @@ def render_mockup(
         draw.line((i, horizon, i + (i - w // 2) // 8, h), fill=colors["grid"])
     for j in range(horizon, h, 36):
         draw.line((0, j, w, j), fill=colors["grid"])
-    # Cube sits dead center: the Appearance picker shows the middle seventh of
-    # each tile as a stripe, so the theme's cube colors show there too.
-    cx, cy = w // 2, int(h * 0.56)
-    hw, hd, tall = 160, 96, 150  # half width, half depth, side height
-    top = [(cx - hw, cy), (cx, cy - hd), (cx + hw, cy), (cx, cy + hd)]
-    draw.polygon(
-        [(cx - hw, cy), (cx, cy + hd), (cx, cy + hd + tall), (cx - hw, cy + tall)],
-        fill=colors["cube_left"],
-    )
-    draw.polygon(
-        [(cx + hw, cy), (cx, cy + hd), (cx, cy + hd + tall), (cx + hw, cy + tall)],
-        fill=colors["cube_right"],
-    )
-    draw.polygon(top, fill=colors["cube_top"], outline=colors["cube_edge"])
-
     panel_bg = _rgb_strip(palette["background_color"])
     light_panel = _luma(panel_bg) >= MOCKUP_LIGHT_LUMA
     alpha = MOCKUP_BG_ALPHA_LIGHT if light_panel else MOCKUP_BG_ALPHA
@@ -805,6 +790,34 @@ def render_mockup(
         panel_y = h - SAFE_Y - panel_h - 48
     else:
         panel_y = SAFE_Y
+    # The cube sits dead center unless your overlay would cover it; then it
+    # slides sideways into the free space, like a game camera keeping its
+    # subject in view.
+    hw_c, hd_c, tall_c = 160, 96, 150
+    cube_top, cube_bot = int(h * 0.56) - hd_c, int(h * 0.56) + hd_c + tall_c
+    cube_cx = w // 2
+    if panel_y < cube_bot and panel_y + panel_h > cube_top \
+            and panel_x < cube_cx + hw_c and panel_x + panel_w > cube_cx - hw_c:
+        if pos.endswith("right"):
+            cube_cx = panel_x - 48 - hw_c
+        else:
+            cube_cx = panel_x + panel_w + 48 + hw_c
+        cube_cx = max(SAFE_X + hw_c, min(w - SAFE_X - hw_c, cube_cx))
+    # Cube sits dead center: the Appearance picker shows the middle seventh of
+    # each tile as a stripe, so the theme's cube colors show there too.
+    cx, cy = cube_cx, int(h * 0.56)
+    hw, hd, tall = 160, 96, 150  # half width, half depth, side height
+    top = [(cx - hw, cy), (cx, cy - hd), (cx + hw, cy), (cx, cy + hd)]
+    draw.polygon(
+        [(cx - hw, cy), (cx, cy + hd), (cx, cy + hd + tall), (cx - hw, cy + tall)],
+        fill=colors["cube_left"],
+    )
+    draw.polygon(
+        [(cx + hw, cy), (cx, cy + hd), (cx, cy + hd + tall), (cx + hw, cy + tall)],
+        fill=colors["cube_right"],
+    )
+    draw.polygon(top, fill=colors["cube_top"], outline=colors["cube_edge"])
+
     draw.rectangle((panel_x, panel_y, panel_x + panel_w, panel_y + panel_h), fill=panel_fill)
     col_label = panel_x + 10
     col_value = panel_x + 230

@@ -183,7 +183,9 @@ MangoHud keeps its default rows (GPU, CPU, the engine row with FPS and frame
 time, the frametime graph) unless a line turns one off with `=0`, and adds
 `vram`, `ram`, `gpu_temp` and `cpu_temp` when asked. With `legacy_layout=0`,
 only the listed rows show, in file order. `position` places the panel. Color
-lines are ignored.
+lines are ignored. The cube stays centered unless your overlay would cover it;
+then it slides sideways into the free space, like a game camera keeping its
+subject in view.
 
 Pictures render in parallel and skip themes whose `colors.toml` and layout
 haven't changed. The cache keys on the layout read from the file, not the file

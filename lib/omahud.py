@@ -10,7 +10,9 @@ show the tint before you apply.
 
 from __future__ import annotations
 
+from typing import Any
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -72,7 +74,7 @@ ImageDraw = _PilProxy("ImageDraw")
 ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
-MOCKUP_LAYOUT_VERSION = "13"
+MOCKUP_LAYOUT_VERSION = "14"
 MOCKUP_SIZE = (1536, 864)
 # Tint the field/cube from each palette so carousel tiles look like their
 # own game instead of the same grey void with differently coloured HUD text.
@@ -482,7 +484,79 @@ def preview_path(slug: str) -> Path:
 def _preview_fingerprint(slug: str) -> str:
     directory = theme_dir(slug)
     colors = (directory / "colors.toml") if directory else None
-    return f"layout:{MOCKUP_LAYOUT_VERSION}|colors:{_input_token(colors)}|id:{slugify(slug)}"
+    # Keyed on the layout read from MangoHud.conf, not the file itself: every
+    # theme switch rewrites its colors, which must not redraw every picture.
+    hud = json.dumps(read_hud_layout(), sort_keys=True)
+    return (
+        f"layout:{MOCKUP_LAYOUT_VERSION}|colors:{_input_token(colors)}|id:{slugify(slug)}"
+        f"|hud:{hashlib.sha256(hud.encode()).hexdigest()[:16]}"
+    )
+
+
+# --------------------------------------------------------------- your layout
+# The picker draws the overlay your MangoHud.conf asks for: which rows, in
+# which order, in which corner. Only the parts OmaHud can draw are read; the
+# rest of the file is ignored. Repo pictures use MangoHud's default
+# (OMAHUD_DEFAULT_LAYOUT=1), so nobody's own layout ends up published.
+HUD_ROWS = ("gpu_stats", "cpu_stats", "vram", "ram", "fps", "frametime", "frame_timing")
+HUD_DEFAULT_ON = ("gpu_stats", "cpu_stats", "fps", "frametime", "frame_timing")
+HUD_POSITIONS = (
+    "top-left", "top-right", "middle-left", "middle-right",
+    "bottom-left", "bottom-right", "top-center", "bottom-center",
+)
+
+
+def _default_layout_only() -> bool:
+    return os.environ.get("OMAHUD_DEFAULT_LAYOUT") == "1"
+
+
+def read_hud_layout(path: Path | None = None) -> dict[str, Any]:
+    """Rows, temperatures and position from a MangoHud.conf.
+
+    Without ``legacy_layout=0`` MangoHud keeps its defaults on (unless a
+    line turns one off with ``=0``) and adds what the file asks, in its own
+    order. With ``legacy_layout=0`` only the listed rows show, in file order.
+    """
+    layout: dict[str, Any] = {
+        "rows": list(HUD_DEFAULT_ON), "gpu_temp": False, "cpu_temp": False,
+        "position": "top-left", "custom": False,
+    }
+    if path is None:
+        if _default_layout_only():
+            return layout
+        path = mangohud_conf_path()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return layout
+    values: dict[str, str] = {}
+    order: list[str] = []
+    for raw in lines:
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if key.endswith("_color") or key.endswith("_color_change"):
+            continue
+        if key not in values:
+            order.append(key)
+        values[key] = value
+    on = lambda k: k in values and values[k] not in ("0", "false")  # noqa: E731
+    known = [k for k in order if k in HUD_ROWS or k in ("gpu_temp", "cpu_temp", "position", "legacy_layout")]
+    if not known:
+        return layout
+    layout["custom"] = True
+    if values.get("legacy_layout") == "0":
+        rows = [k for k in order if k in HUD_ROWS and on(k)]
+    else:
+        rows = [k for k in HUD_ROWS if (k in HUD_DEFAULT_ON and values.get(k) not in ("0", "false")) or on(k)]
+    layout["rows"] = rows
+    layout["gpu_temp"] = on("gpu_temp")
+    layout["cpu_temp"] = on("cpu_temp")
+    if values.get("position") in HUD_POSITIONS:
+        layout["position"] = values["position"]
+    return layout
 
 
 def save_png_atomic(img: Image.Image, dest: Path) -> None:
@@ -636,6 +710,7 @@ def render_mockup(
     size: tuple[int, int] = MOCKUP_SIZE,
     *,
     scene: str = MOCKUP_SCENE,
+    layout: dict[str, Any] | None = None,
 ) -> Path:
     """MangoHud's default top-left HUD over a themed cube field.
 
@@ -694,50 +769,107 @@ def render_mockup(
     font = try_ui_font(40)
     font_sup = try_ui_font(20)
     font_sm = try_ui_font(22)
-    panel_w, panel_h = 600, 290
-    panel_x, panel_y = SAFE_X, SAFE_Y
+    hud_layout = layout or read_hud_layout()
+    rows = list(hud_layout["rows"])
+    # fps and frametime share MangoHud's engine row.
+    lines_out: list[str] = []
+    for r in rows:
+        key = "engine" if r in ("fps", "frametime") else r
+        if key not in lines_out:
+            lines_out.append(key)
+    row_h = 46
+    # Same measures as MangoHud's default in earlier releases: 6 px top, 46 px
+    # rows, and the graph block (12 gap, 34 label, 100 graph) ending the panel.
+    height = 6
+    for key in lines_out:
+        height += (12 + 34 + 100) if key == "frame_timing" else row_h
+    if lines_out and lines_out[-1] != "frame_timing":
+        height += 10
+    panel_h = max(row_h + 12, height)
+    pos = hud_layout["position"]
+    # Text stays out of the picker's side stripes (about x 604-932 of 1536)
+    # and inside the slanted card (x 128-1406), except for centered layouts,
+    # which are drawn where MangoHud puts them.
+    if pos.endswith("right"):
+        panel_w = 470
+        panel_x = w - SAFE_X - panel_w
+    elif pos.endswith("center"):
+        panel_w = 470
+        panel_x = (w - panel_w) // 2
+    else:
+        panel_w = 600
+        panel_x = SAFE_X
+    if pos.startswith("middle"):
+        panel_y = (h - panel_h) // 2
+    elif pos.startswith("bottom"):
+        panel_y = h - SAFE_Y - panel_h - 48
+    else:
+        panel_y = SAFE_Y
     draw.rectangle((panel_x, panel_y, panel_x + panel_w, panel_y + panel_h), fill=panel_fill)
     col_label = panel_x + 10
-    # Text stays left of x≈600: the picker's side stripes show the middle
-    # band (about 604-932 of 1536), and text sliced there reads as noise.
     col_value = panel_x + 230
     col_ms = panel_x + 336
     y = panel_y + 6
-    row_h = 46
 
     def hud(xy, label, fill, f=font):
         _draw_hud_text(draw, xy, label, font=f, fill=fill, panel=panel_fill, heavy_outline=light_panel)
 
-    hud((col_label, y), "GPU", gpu)
-    hud((col_value, y), "34%", text)
-    y += row_h
-    hud((col_label, y), "CPU", cpu)
-    hud((col_value, y), "23%", text)
-    y += row_h
-    hud((col_label, y), "VULKAN", engine)
-    hud((col_value - 30, y), "144", fps_hi)
-    hud((col_value + 42, y - 2), "FPS", text, font_sup)
-    hud((col_ms, y), "6.9", text)
-    hud((col_ms + 62, y - 2), "ms", text, font_sup)
-    y += row_h + 12
-    hud((col_label, y), "Frametime", engine, font_sm)
-    hud((col_value - 30, y), "min: 6.8ms, max: 7.1ms", text, font_sm)
-    y += 34
-    graph_top, graph_bot = y, panel_y + panel_h - 14
-    gy = (graph_top + graph_bot) // 2
-    draw.line((col_label + 16, gy, panel_x + panel_w - 30, gy), fill=ft, width=3)
+    def pal(key, fallback):
+        value = palette.get(key)
+        return ink(_rgb_strip(value)) if value else fallback
+
+    for key in lines_out:
+        if key == "gpu_stats":
+            hud((col_label, y), "GPU", gpu)
+            hud((col_value, y), "34%", text)
+            if hud_layout["gpu_temp"]:
+                hud((col_ms, y), "61°C", text)
+            y += row_h
+        elif key == "cpu_stats":
+            hud((col_label, y), "CPU", cpu)
+            hud((col_value, y), "23%", text)
+            if hud_layout["cpu_temp"]:
+                hud((col_ms, y), "58°C", text)
+            y += row_h
+        elif key == "vram":
+            hud((col_label, y), "VRAM", pal("vram_color", text))
+            hud((col_value, y), "3.1", text)
+            hud((col_value + 64, y - 2), "GiB", text, font_sup)
+            y += row_h
+        elif key == "ram":
+            hud((col_label, y), "RAM", pal("ram_color", text))
+            hud((col_value, y), "9.8", text)
+            hud((col_value + 64, y - 2), "GiB", text, font_sup)
+            y += row_h
+        elif key == "engine":
+            hud((col_label, y), "VULKAN", engine)
+            if "fps" in rows:
+                hud((col_value - 30, y), "144", fps_hi)
+                hud((col_value + 42, y - 2), "FPS", text, font_sup)
+            if "frametime" in rows:
+                hud((col_ms, y), "6.9", text)
+                hud((col_ms + 62, y - 2), "ms", text, font_sup)
+            y += row_h
+        elif key == "frame_timing":
+            y += 12
+            hud((col_label, y), "Frametime", engine, font_sm)
+            hud((col_value - 30, y), "min: 6.8ms, max: 7.1ms", text, font_sm)
+            y += 34
+            gy = y + 43
+            draw.line((col_label + 16, gy, panel_x + panel_w - 30, gy), fill=ft, width=3)
+            y += 100
 
     # Badge sits under the panel on the floor — pick ink that survives both
     # dark and light scans.
-    badge = f"{palette['_name']} · MangoHud"
-    badge_y = panel_y + panel_h + 14
+    badge = f"{palette['_name']} · MangoHud" + (" · your layout" if hud_layout["custom"] else "")
+    badge_y = panel_y + panel_h + 14 if not pos.startswith("bottom") else panel_y - 40
     if _luma(floor) > 140:
         badge_ink, badge_edge = (24, 24, 28), (236, 236, 240)
     else:
         badge_ink, badge_edge = (230, 230, 232), (20, 20, 22)
     _draw_hud_text(
         draw,
-        (SAFE_X, badge_y),
+        (panel_x, badge_y),
         badge,
         font=font_sm,
         fill=badge_ink,

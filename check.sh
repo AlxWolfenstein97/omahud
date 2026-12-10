@@ -181,4 +181,21 @@ rm -r "$tmp/.config/omarchy/themes/second"
 "$here/bin/omahud" set second --quiet 2>/dev/null || true
 [[ ! -e $tmp/state/pin ]] && pass "a failed set does not pin" || bad "a failed set does not pin"
 
+# Your layout: the picker reads which rows MangoHud.conf turns on, and where.
+layout_out=$(python3 - "$here/lib" <<'PY'
+import sys, tempfile, pathlib
+sys.path.insert(0, sys.argv[1])
+import omahud as o
+d = pathlib.Path(tempfile.mkdtemp())
+(d / "a.conf").write_text("legacy_layout=0\nfps\nram\nposition=bottom-right\ngpu_color=FF0000\n")
+(d / "b.conf").write_text("cpu_stats=0\ncpu_temp\nvram\n")
+(d / "c.conf").write_text("gpu_color=FF0000\n")
+a, b, c = (o.read_hud_layout(d / n) for n in ("a.conf", "b.conf", "c.conf"))
+print(a["rows"] == ["fps", "ram"] and a["position"] == "bottom-right" and a["custom"])
+print("cpu_stats" not in b["rows"] and "vram" in b["rows"] and b["cpu_temp"])
+print(c["rows"] == list(o.HUD_DEFAULT_ON) and not c["custom"])
+PY
+)
+[[ $layout_out == $'True\nTrue\nTrue' ]] && pass "reads your MangoHud layout" || bad "reads your MangoHud layout"
+
 printf 'omahud check: all good\n'

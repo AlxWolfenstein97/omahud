@@ -120,8 +120,11 @@ installed: OmaHud never installed it.
 
 ## Good to know
 
-- **The pictures show MangoHud's default layout**, colored for each theme.
-  Your overlay keeps your own layout.
+- **The pictures show your own layout.** OmaHud reads which rows your
+  `MangoHud.conf` turns on (GPU and CPU with or without temperatures, VRAM,
+  RAM, FPS, frame time, the frametime graph) and in which corner, and draws
+  those, labeled "your layout". Anything else in the file, it skips. With no
+  layout in the file, you see MangoHud's default. The numbers are made up.
 - **Light themes** look a little bolder in the pictures so pale colors stay
   readable. The real overlay uses the theme's colors as they are.
 - **Running games** aren't covered here: launch options, Gamescope and 32-bit
@@ -171,12 +174,24 @@ accepts.
 ### Pictures
 
 MangoHud has no theme format to draw from, and theme authors aren't asked
-for screenshots. Pillow draws MangoHud's default overlay (GPU, CPU, the engine
-row with FPS and frame time, the frametime graph, in the proportions of a real
-0.8 capture) over a cube scene tinted from each `colors.toml`, inside an 8%
-inset so the Appearance crop doesn't cut it. Pictures render in parallel and
-skip themes whose `colors.toml` hasn't changed: reopening with nothing changed
-takes about 60 ms, against about 10 ms for Omarchy's own theme picker.
+for screenshots. Pillow draws the overlay (in the proportions of a real 0.8
+capture) over a cube scene tinted from each `colors.toml`, inside an 8% inset
+so the Appearance crop doesn't cut it.
+
+Which rows it draws comes from `read_hud_layout`. Without `legacy_layout=0`,
+MangoHud keeps its default rows (GPU, CPU, the engine row with FPS and frame
+time, the frametime graph) unless a line turns one off with `=0`, and adds
+`vram`, `ram`, `gpu_temp` and `cpu_temp` when asked. With `legacy_layout=0`,
+only the listed rows show, in file order. `position` places the panel. Color
+lines are ignored.
+
+Pictures render in parallel and skip themes whose `colors.toml` and layout
+haven't changed. The cache keys on the layout read from the file, not the file
+itself, since every theme switch rewrites its colors. Reopening with nothing
+changed takes about 60 ms, against about 10 ms for Omarchy's own theme picker.
+
+The repo's `preview.png` is drawn with `OMAHUD_DEFAULT_LAYOUT=1`, which skips
+your file, so a published picture never shows anyone's own layout.
 
 ### Setup, consent and removal
 

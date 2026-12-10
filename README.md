@@ -190,8 +190,11 @@ only the listed rows show, in file order. `position` places the panel. Color
 lines are ignored. The cube always stays centered side to side, so the picker's
 side stripes show it. An overlay that would reach it gets trimmed: a panel on
 the left or right stops short of the cube, with the frametime caption in its
-short form ("6.8–7.1 ms"), and for a panel in the top or bottom center the
-cube steps down or up out of its way.
+short form ("6.8–7.1 ms"). A panel in the top or bottom center can't get
+narrower, so the cube moves below or above it (the theme label counts as
+part of the panel), shrinking a little if the space is tight, and the floor
+moves with it so the cube never floats. That covers all eight positions
+MangoHud offers; it has no middle center.
 
 Pictures render in parallel and skip themes whose `colors.toml` and layout
 haven't changed. The cache keys on the layout read from the file, not the file

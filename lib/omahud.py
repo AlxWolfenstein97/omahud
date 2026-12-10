@@ -74,7 +74,7 @@ ImageDraw = _PilProxy("ImageDraw")
 ImageFont = _PilProxy("ImageFont")
 
 PLUGIN_ID = "io.github.alxwolfenstein97.omahud"
-MOCKUP_LAYOUT_VERSION = "16"
+MOCKUP_LAYOUT_VERSION = "17"
 MOCKUP_SIZE = (1536, 864)
 # Tint the field/cube from each palette so carousel tiles look like their
 # own game instead of the same grey void with differently coloured HUD text.
@@ -726,13 +726,6 @@ def render_mockup(
     floor = colors["floor"]
     img = Image.new("RGB", (w, h), field)
     draw = ImageDraw.Draw(img)
-    # floor plane + faint grid
-    horizon = int(h * 0.58)
-    draw.rectangle((0, horizon, w, h), fill=floor)
-    for i in range(0, w, 48):
-        draw.line((i, horizon, i + (i - w // 2) // 8, h), fill=colors["grid"])
-    for j in range(horizon, h, 36):
-        draw.line((0, j, w, j), fill=colors["grid"])
     panel_bg = _rgb_strip(palette["background_color"])
     light_panel = _luma(panel_bg) >= MOCKUP_LIGHT_LUMA
     alpha = MOCKUP_BG_ALPHA_LIGHT if light_panel else MOCKUP_BG_ALPHA
@@ -799,8 +792,14 @@ def render_mockup(
     cube_cx, cube_cy = w // 2, int(h * 0.56)
     short_caption = False
 
+    # For a centered panel the theme label (under a top panel, over a bottom
+    # one) counts too: it sits right where the cube would be.
+    label_up = 44 if pos == "bottom-center" else 0
+    label_down = 44 if pos == "top-center" else 0
+
     def touches(cy: int) -> bool:
-        return (panel_y < cy + hd_c + tall_c + gap and panel_y + panel_h + gap > cy - hd_c
+        return (panel_y - label_up < cy + hd_c + tall_c + gap
+                and panel_y + panel_h + label_down + gap > cy - hd_c
                 and panel_x < cube_cx + hw_c + gap and panel_x + panel_w + gap > cube_cx - hw_c)
 
     if touches(cube_cy):
@@ -812,15 +811,33 @@ def render_mockup(
             panel_x = max(panel_x, cube_cx + hw_c + gap)
             panel_w = right - panel_x
             short_caption = True
-        # The theme label sits under a top panel and over a bottom one.
-        elif pos.startswith("top"):
-            cube_cy = min(h - hd_c - tall_c - 8, panel_y + panel_h + 44 + gap + hd_c)
-        elif pos.startswith("bottom"):
-            cube_cy = max(hd_c + 8, panel_y - 44 - gap - hd_c - tall_c)
+        # A centered panel can't narrow, so the cube moves into the space
+        # above or below it (the theme label counts as part of the panel),
+        # shrinking if that space is tight. The floor moves with it.
+        else:
+            if pos.startswith("top"):
+                free_top, free_bot = panel_y + panel_h + 44 + gap, h - 16
+            else:
+                free_top, free_bot = 24, panel_y - 44 - gap
+            scale = max(0.6, min(1.0, (free_bot - free_top) / (2 * hd_c + tall_c)))
+            hw_c, hd_c, tall_c = int(hw_c * scale), int(hd_c * scale), int(tall_c * scale)
+            if pos.startswith("top"):
+                cube_cy = free_top + hd_c
+            else:
+                cube_cy = free_bot - hd_c - tall_c
+    # The floor meets the cube's base the way it does in the default scene.
+    horizon = int(h * 0.58) if cube_cy == int(h * 0.56) else cube_cy + tall_c - hd_c - 37 * hd_c // 96
+    # floor plane + faint grid
+    draw.rectangle((0, horizon, w, h), fill=floor)
+    for i in range(0, w, 48):
+        draw.line((i, horizon, i + (i - w // 2) // 8, h), fill=colors["grid"])
+    for j in range(horizon, h, 36):
+        draw.line((0, j, w, j), fill=colors["grid"])
+
     # Cube sits dead center: the Appearance picker shows the middle seventh of
     # each tile as a stripe, so the theme's cube colors show there too.
     cx, cy = cube_cx, cube_cy
-    hw, hd, tall = 160, 96, 150  # half width, half depth, side height
+    hw, hd, tall = hw_c, hd_c, tall_c  # half width, half depth, side height
     top = [(cx - hw, cy), (cx, cy - hd), (cx + hw, cy), (cx, cy + hd)]
     draw.polygon(
         [(cx - hw, cy), (cx, cy + hd), (cx, cy + hd + tall), (cx - hw, cy + tall)],

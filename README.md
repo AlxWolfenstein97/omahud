@@ -76,9 +76,14 @@ listed, one per line with a short note, in
 
 FixGamerHub's [MangoHud Config Generator](https://www.fixgamerhub.com/tools/mangohud-config-designer)
 does this in the browser: tick the stats you want, pick a corner, watch a
-sample overlay change, then copy or download the file. It's what Goverlay
-used to be back when it was young, a small window of checkboxes that saved
-these same lines, before it grew into the much bigger tool it is now.
+sample overlay change, then copy or download the file.
+
+Remember when Goverlay was basically this? If you're new: Goverlay started as
+a small window of checkboxes that saved these same MangoHud lines. It has
+since grown into a big all-in-one tool that also sets up vkBasalt's
+post-processing filters, OptiScaler's upscaling and frame generation, and
+more. That's great if you want all of it. If, like me, you mostly used it to
+make a MangoHud config, this page does that part with nothing to install.
 
 It's a good starting point with a few gaps, tested with the layout above
 against MangoHud 0.8.4:

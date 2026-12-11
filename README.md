@@ -80,14 +80,7 @@ listed, one per line with a short note, in
 
 FixGamerHub's [MangoHud Config Generator](https://www.fixgamerhub.com/tools/mangohud-config-designer)
 does this in the browser: tick the stats you want, pick a corner, watch a
-sample overlay change, then copy or download the file.
-
-Remember when Goverlay was basically this? If you're new: Goverlay started as
-a small window of checkboxes that saved these same MangoHud lines. It has
-since grown into a big all-in-one tool that also sets up vkBasalt's
-post-processing filters, OptiScaler's upscaling and frame generation, and
-more. That's great if you want all of it. If, like me, you mostly used it to
-make a MangoHud config, this page does that part with nothing to install.
+sample overlay change, then copy or download the file. Nothing to install.
 
 It's a good starting point with a few gaps, tested with the layout above
 against MangoHud 0.8.4:
@@ -106,13 +99,6 @@ against MangoHud 0.8.4:
 
 Save what it gives you as `~/.config/MangoHud/MangoHud.conf`, above OmaHud's
 block if there is one, then start a game to see it.
-
-If you use Goverlay anyway, know that it keeps its layouts in its own files
-(under `~/.local/share/goverlay/gameconfig/`) and points the games it starts
-at them. OmaHud only colors `~/.config/MangoHud/MangoHud.conf`, so a game
-started through Goverlay shows Goverlay's colors, and the picker doesn't show
-Goverlay's layout. To have both, copy the layout lines into
-`~/.config/MangoHud/MangoHud.conf` and start the game without Goverlay.
 
 ## Turn it off or remove it
 

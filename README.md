@@ -107,8 +107,12 @@ against MangoHud 0.8.4:
 Save what it gives you as `~/.config/MangoHud/MangoHud.conf`, above OmaHud's
 block if there is one, then start a game to see it.
 
-If you use Goverlay anyway, OmaHud repaints whatever it saves the next time
-the theme changes.
+If you use Goverlay anyway, know that it keeps its layouts in its own files
+(under `~/.local/share/goverlay/gameconfig/`) and points the games it starts
+at them. OmaHud only colors `~/.config/MangoHud/MangoHud.conf`, so a game
+started through Goverlay shows Goverlay's colors, and the picker doesn't show
+Goverlay's layout. To have both, copy the layout lines into
+`~/.config/MangoHud/MangoHud.conf` and start the game without Goverlay.
 
 ## Turn it off or remove it
 

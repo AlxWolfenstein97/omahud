@@ -113,9 +113,8 @@ COLOR_KEYS_SINGLE = (
     "network_color",
     "io_color",
     "horizontal_separator_color",
-    # How much of the game shows through the panel: part of its color. Light
-    # themes need it nearly solid, or their light base over a dark game turns
-    # mid-gray under their dark text.
+    # How much of the game shows through the panel: part of its color, set
+    # like Catppuccin's port.
     "background_alpha",
 )
 COLOR_KEYS_TRIPLE = (
@@ -190,10 +189,10 @@ def current_omahud_slug() -> str | None:
     return None
 
 
-def theme_mode(directory: Path, raw: dict[str, str]) -> str:
+def theme_mode(directory: Path, raw: dict[str, str], resolved: dict[str, str]) -> str:
     """light or dark, decided the way Omarchy decides it (omarchy-theme-color):
     the mode key, then a light.mode file, then the background's brightness."""
-    mode = omakit.resolved_colors(directory / "colors.toml").get("mode", "")
+    mode = resolved.get("mode", "")
     if mode in ("light", "dark"):
         return mode
     mode = raw.get("mode", raw.get("theme_type", ""))
@@ -211,16 +210,22 @@ def palette_from_theme(slug: str) -> dict[str, str]:
     if directory is None:
         raise FileNotFoundError(f"theme not found or missing colors.toml: {slug}")
     raw = read_colors_toml(directory / "colors.toml")
-    light = theme_mode(directory, raw) == "light"
+    resolved = omakit.resolved_colors(directory / "colors.toml")
+    light = theme_mode(directory, raw, resolved) == "light"
     bg = parse_hex(raw.get("background", ""), "#1a1b26")
     fg = parse_hex(raw.get("bright_foreground", raw.get("foreground", "")), "#c0caf5")
     accent = parse_hex(raw.get("accent", raw.get("blue", "")), "#7aa2f7")
     green = parse_hex(raw.get("green", ""), "#9ece6a")
     yellow = parse_hex(raw.get("yellow", ""), "#e0af68")
-    orange = parse_hex(raw.get("orange", ""), "#f6b6ab")
+    # Omarchy computes the shades a theme leaves out; use its value, never
+    # another theme's.
+    orange = parse_hex(raw.get("orange", "") or resolved.get("orange", ""), "#f6b6ab")
     red = parse_hex(raw.get("red", ""), "#f7768e")
     cyan = parse_hex(raw.get("cyan", ""), "#7dcfff")
     magenta = parse_hex(raw.get("magenta", ""), "#bb9af7")
+    surface = raw.get("selection_background", raw.get("selection", "")) if light \
+        else raw.get("lighter_background", "")
+    outline = parse_hex(surface, omakit.mix(bg, fg, 0.12))
     # Slot semantics follow Catppuccin's MangoHud port where it has an opinion:
     # GPU green, CPU accent/blue, RAM pink, engine/wine red, frametime green,
     # and load ramps text → peach/orange → red. VRAM has no official slot, so
@@ -244,11 +249,13 @@ def palette_from_theme(slug: str) -> dict[str, str]:
         # fps_color is low→high (red, yellow, green) in typical presets
         "fps_color": ",".join(strip_hex(c) for c in (red, yellow, green)),
         "fps_color_change": ",".join(strip_hex(c) for c in (red, yellow, green)),
-        "text_outline_color": strip_hex(parse_hex(raw.get("darker_background", raw.get("dark_background", "")), "#11111b")),
+        # Catppuccin's port outlines text in surface0: one surface step from
+        # the background toward the text. Omarchy's role for that step is
+        # lighter_background in dark themes and selection in light ones.
+        "text_outline_color": strip_hex(outline),
         "horizontal_separator_color": strip_hex(magenta),
-        # MangoHud's own 0.5 for dark themes. 0.85 keeps a light theme's text
-        # at 4.5:1 or better even over a black game.
-        "background_alpha": "0.85" if light else "0.5",
+        # Catppuccin's port: 0.8 in every flavor.
+        "background_alpha": "0.8",
         # mockup helpers (with #)
         "_bg": bg,
         "_fg": fg,

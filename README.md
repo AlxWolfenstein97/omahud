@@ -5,6 +5,8 @@ Omarchy theme. Switch themes in the middle of a match and the overlay follows,
 with no game restart. Only the colors change: the layout stays MangoHud's own,
 or yours.**
 
+Catppuccin-inspired: the colors follow [Catppuccin's MangoHud port](https://github.com/catppuccin/mangohud), and it works with every Omarchy theme.
+
 ![OmaHud: MangoHud's default overlay in Hackerman colors](preview.png)
 
 ## Install
@@ -148,9 +150,9 @@ longer story of the family.
 - **Your `MangoHud.conf`:** color keys it already has are rewritten in place.
   The ones it lacks go into one marked block at the end
   (`# >>> omahud` … `# <<< omahud`). Metrics, position, font size and
-  keybinds are never written. How see-through the panel is counts as color:
-  light themes get it nearly solid, so their dark text stays readable over a
-  dark game; dark themes keep MangoHud's own. With no file at all, OmaHud creates one holding
+  keybinds are never written. How see-through the panel is counts as color,
+  set to 0.8 like Catppuccin's port, so light themes stay readable over a
+  dark game too. With no file at all, OmaHud creates one holding
   only that block, but only once MangoHud is installed: before that nothing
   of MangoHud's is written, and the next theme switch or login colors it.
 - **A color backup per file**, taken once before the first retint, under

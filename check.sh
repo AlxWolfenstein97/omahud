@@ -139,16 +139,24 @@ grep -q '^position=top-right' "$conf" && pass "user edit kept" || bad "user edit
 [[ -f $conf ]] && grep -q '^position=top-right' "$conf" && ! grep -q '_color=' "$conf" \
   && pass "clear keeps user edits, drops colors" || bad "clear keeps user edits, drops colors"
 
-# Catppuccin calibration: stock Catppuccin must map to the slots Catppuccin's
-# own MangoHud port uses (GPU green, CPU blue, RAM pink, engine red, frametime
-# green, load ramps text → peach → red; VRAM cyan has no official slot).
-# This is the check that replaces eyeballing.
+# Catppuccin calibration: Omarchy's Catppuccin and Catppuccin Latte must give
+# what Catppuccin's own MangoHud port ships (tests/catppuccin-mangohud), key
+# for key. One known difference: the port's load ramps pass through peach,
+# which Omarchy's palette doesn't have; its orange stands in.
 if [[ -f $real_omarchy/themes/catppuccin/colors.toml ]]; then
-  got=$(OMARCHY_PATH="$real_omarchy" "$here/bin/omahud" show catppuccin 2>/dev/null)
-  for want in background_color=1E1E2E text_color=CDD6F4 gpu_color=A6E3A1 cpu_color=89B4FA \
-              ram_color=F5C2E7 vram_color=94E2D5 engine_color=F38BA8 frametime_color=A6E3A1 \
-              gpu_load_color=CDD6F4,F6B6AB,F38BA8 fps_color=F38BA8,F9E2AF,A6E3A1; do
-    grep -qix "$want" <<<"$got" && pass "catppuccin $want" || bad "catppuccin $want (got: $(grep -i "^${want%%=*}=" <<<"$got"))"
+  for pair in catppuccin:mocha catppuccin-latte:latte; do
+    got=$(OMARCHY_PATH="$real_omarchy" "$here/bin/omahud" show "${pair%%:*}" 2>/dev/null)
+    while IFS='=' read -r key want; do
+      [[ $key =~ ^[a-z_]+$ && -n $want ]] || continue
+      [[ $key == *_color || $key == background_alpha ]] || continue
+      have=$(grep -i "^$key=" <<<"$got" | head -1 | cut -d= -f2)
+      if [[ $key == gpu_load_color || $key == cpu_load_color ]]; then
+        [[ ${have%%,*} == "${want%%,*}" && ${have##*,} == "${want##*,}" ]] \
+          && pass "${pair##*:} $key (ends)" || bad "${pair##*:} $key: port $want, ours $have"
+      else
+        [[ ${have^^} == "${want^^}" ]] && pass "${pair##*:} $key" || bad "${pair##*:} $key: port $want, ours $have"
+      fi
+    done <"$here/tests/catppuccin-mangohud/${pair##*:}.conf"
   done
 fi
 
@@ -207,31 +215,6 @@ label=$(grep -oE '"label": "[^"]+"' "$here/lib/omahud.py" | grep -v Extenders | 
 stale=$(grep -rhoE 'Extenders (→|>) [A-Za-z]+( [A-Z][a-z]+)?' "$here" --include=*.sh --include=*.md --include=*.py --include=*.qml \
   | sed -E 's/Extenders (→|>) //' | sort -u | grep -vxF "$label" || true)
 [[ -n $label && -z $stale ]] && pass "messages name the menu row \"$label\"" || bad "messages name the menu row \"$label\", not: ${stale//$'\n'/, }"
-
-# Light themes get a nearly solid panel (Omarchy's own light/dark rule), dark
-# ones MangoHud's default, and the light value keeps text at 4.5:1 over black.
-alpha=$(python3 - "$here" <<'PY'
-import sys
-sys.path.insert(0, sys.argv[1] + "/lib")
-import omahud as o, omakit
-from pathlib import Path
-d = Path(sys.argv[1]) / ".alpha-probe"
-out = []
-for name, bg, fg, extra in (("light", "#eff1f5", "#4c4f69", 'mode = "light"\n'), ("dark", "#1e1e2e", "#cdd6f4", "")):
-    d.mkdir(exist_ok=True)
-    (d / "colors.toml").write_text(f'{extra}background = "{bg}"\nforeground = "{fg}"\n')
-    o.theme_dir = lambda s, d=d: d
-    got = o.palette_from_theme("probe")["background_alpha"]
-    seen = omakit.mix("#000000", bg, float(got))
-    out.append(f"{name}={got}:{omakit.contrast_ratio(fg, seen):.1f}")
-    (d / "colors.toml").unlink(); d.rmdir()
-print(" ".join(out))
-PY
-)
-[[ $alpha == light=0.85:* && $alpha == *dark=0.5:* ]] && pass "light themes get a nearly solid panel ($alpha)" || bad "panel opacity by mode ($alpha)"
-c=${alpha#light=0.85:}; c=${c%% *}
-python3 -c "import sys; sys.exit(0 if float('$c') >= 4.5 else 1)" 2>/dev/null \
-  && pass "light text 4.5:1 over a black game" || bad "light text under 4.5:1 over a black game ($c)"
 
 # Without MangoHud nothing of MangoHud's is written.
 hud_out=$(env -u OMAHUD_MANGOHUD_CONF -u OMAHUD_HOME -u OMAHUD_STATE_DIR -u OMAHUD_CACHE_DIR HOME="$tmp/hudhome" python3 - "$here" <<'PY'

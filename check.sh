@@ -118,7 +118,9 @@ grep -q '^# >>> omahud' "$tmp/MangoHud/MangoHud.conf" \
 export OMAHUD_MANGOHUD_CONF="$tmp/fresh/MangoHud.conf"
 export OMAHUD_STATE_DIR="$tmp/fresh-state"
 export OMAHUD_CACHE_DIR="$tmp/fresh-cache"
-"$here/bin/omahud" set fixture --quiet
+# MangoHud installed (a stand-in on PATH), its folder not made yet.
+mkdir -p "$tmp/hudbin"; printf '#!/bin/sh\n' >"$tmp/hudbin/mangohud"; chmod +x "$tmp/hudbin/mangohud"
+PATH="$tmp/hudbin:$PATH" "$here/bin/omahud" set fixture --quiet
 conf="$tmp/fresh/MangoHud.conf"
 [[ -f $conf ]] && pass "colors-only conf created" || bad "colors-only conf created"
 grep -qvE '^(#|$)|_color=' "$conf" \

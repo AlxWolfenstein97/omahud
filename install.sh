@@ -62,7 +62,7 @@ if [[ -f $state/uninstalled ]]; then
 fi
 
 
-mkdir -p "$hooks" "$state" "$HOME/.config/MangoHud"
+mkdir -p "$hooks" "$state"
 
 # --- marketplace consent: Appearance menu / theme-set hook are opt-in -----------
 # Quiet Service must not write user config unless previously armed.
@@ -339,12 +339,13 @@ fi
 # ----------------------------------------------------------- initial apply/sync
 if command -v omarchy >/dev/null 2>&1; then
   if (( ! quiet )) || { [[ ! -f $state/synced ]] && (( arm_theme_hook )); }; then
-    if "$here/bin/omahud-sync" --quiet >/dev/null 2>&1; then
-      touch "$state/synced"
-      note "synced MangoHud colors to current Omarchy palette"
-    else
-      warn "initial sync skipped — run: $here/bin/omahud set <theme>"
-    fi
+    "$here/bin/omahud-sync" --quiet >/dev/null 2>&1
+    case $? in
+      0) touch "$state/synced"; note "synced MangoHud colors to current Omarchy palette" ;;
+      # No MangoHud yet: nothing written. Each login tries again until it's there.
+      3) note "MangoHud isn't installed yet (Gaming Tools); it's colored at the next theme switch or login" ;;
+      *) warn "initial sync skipped — run: $here/bin/omahud set <theme>" ;;
+    esac
   fi
 fi
 

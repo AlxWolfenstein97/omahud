@@ -206,6 +206,20 @@ stale=$(grep -rhoE 'Extenders (→|>) [A-Za-z]+( [A-Z][a-z]+)?' "$here" --includ
   | sed -E 's/Extenders (→|>) //' | sort -u | grep -vxF "$label" || true)
 [[ -n $label && -z $stale ]] && pass "messages name the menu row \"$label\"" || bad "messages name the menu row \"$label\", not: ${stale//$'\n'/, }"
 
+# Without MangoHud nothing of MangoHud's is written.
+hud_out=$(env -u OMAHUD_MANGOHUD_CONF -u OMAHUD_HOME -u OMAHUD_STATE_DIR -u OMAHUD_CACHE_DIR HOME="$tmp/hudhome" python3 - "$here" <<'PY'
+import sys, os, shutil
+sys.path.insert(0, sys.argv[1] + "/lib")
+import omahud as o
+from pathlib import Path
+real = shutil.which
+o.shutil.which = lambda n: None if n == "mangohud" else real(n)
+rc = o.apply_theme("x", quiet=True)
+print("none" if rc == 3 and not (Path(os.environ["HOME"]) / ".config/MangoHud").exists() else f"wrote rc={rc}")
+PY
+)
+[[ $hud_out == none ]] && pass "no MangoHud, nothing of MangoHud's written" || bad "no MangoHud, but its files written ($hud_out)"
+
 if (( fail )); then
   echo "omahud check: FAILED"
   exit 1

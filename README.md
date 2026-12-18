@@ -149,7 +149,8 @@ longer story of the family.
   The ones it lacks go into one marked block at the end
   (`# >>> omahud` … `# <<< omahud`). Metrics, position, font size and
   keybinds are never written. With no file at all, OmaHud creates one holding
-  only that block.
+  only that block, but only once MangoHud is installed: before that nothing
+  of MangoHud's is written, and the next theme switch or login colors it.
 - **A color backup per file**, taken once before the first retint, under
   `~/.local/state/omarchy/omahud/color-backups/`. `omahud clear`, uninstall
   and the family wipe restore from it.
@@ -249,3 +250,5 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/check.sh
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+What was checked in the last audit, and how to check it again: [AUDIT.md](AUDIT.md).

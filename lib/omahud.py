@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -349,8 +350,19 @@ def patch_mangohud_colors(
     return replaced + len(missing), True
 
 
+def mangohud_present() -> bool:
+    """MangoHud is installed, or has a config folder of its own already."""
+    return shutil.which("mangohud") is not None or mangohud_conf_path().parent.is_dir()
+
+
 def apply_theme(slug: str, *, quiet: bool = False) -> int:
     slug = slugify(slug)
+    if not mangohud_present():
+        # No MangoHud: nothing of MangoHud's is written. Install it and the
+        # next theme switch or login colors it.
+        if not quiet:
+            note("MangoHud isn't installed (Gaming Tools in Omarchy's Install menu); nothing to color yet")
+        return 3
     colors = palette_from_theme(slug)
     created = not mangohud_conf_path().is_file()
     targets = mangohud_targets()

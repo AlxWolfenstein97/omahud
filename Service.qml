@@ -5,7 +5,7 @@ import Quickshell.Io
 //
 // Color retints live in bin/omahud; the theme-set hook keeps MangoHud in step
 // with Omarchy. This component only re-runs the installer at shell start so the
-// Appearance > Extenders > HUD menu entry and theme-set hook come back after a refresh.
+// Appearance > Extenders > Game Overlay menu entry and theme-set hook come back after a refresh.
 Item {
     id: root
 

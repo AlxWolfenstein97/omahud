@@ -56,8 +56,9 @@ frame_timing
 frametime_color=FFFFFF
 EOF
 
+fail=0
 pass() { printf 'ok  %s\n' "$1"; }
-bad() { printf 'FAIL %s\n' "$1"; exit 1; }
+bad()  { printf 'FAIL %s\n' "$1"; fail=1; }
 
 "$here/bin/omahud" list | grep -q fixture && pass "list fixture" || bad "list fixture"
 
@@ -198,4 +199,16 @@ PY
 )
 [[ $layout_out == $'True\nTrue\nTrue' ]] && pass "reads your MangoHud layout" || bad "reads your MangoHud layout"
 
-printf 'omahud check: all good\n'
+
+# Every message names the menu row by its real label.
+label=$(grep -oE '"label": "[^"]+"' "$here/lib/omahud.py" | grep -v Extenders | head -1 | cut -d'"' -f4)
+stale=$(grep -rhoE 'Extenders (→|>) [A-Za-z]+( [A-Z][a-z]+)?' "$here" --include=*.sh --include=*.md --include=*.py --include=*.qml \
+  | sed -E 's/Extenders (→|>) //' | sort -u | grep -vxF "$label" || true)
+[[ -n $label && -z $stale ]] && pass "messages name the menu row \"$label\"" || bad "messages name the menu row \"$label\", not: ${stale//$'\n'/, }"
+
+if (( fail )); then
+  echo "omahud check: FAILED"
+  exit 1
+fi
+echo "omahud check: all good"
+exit 0

@@ -148,7 +148,9 @@ longer story of the family.
 - **Your `MangoHud.conf`:** color keys it already has are rewritten in place.
   The ones it lacks go into one marked block at the end
   (`# >>> omahud` … `# <<< omahud`). Metrics, position, font size and
-  keybinds are never written. With no file at all, OmaHud creates one holding
+  keybinds are never written. How see-through the panel is counts as color:
+  light themes get it nearly solid, so their dark text stays readable over a
+  dark game; dark themes keep MangoHud's own. With no file at all, OmaHud creates one holding
   only that block, but only once MangoHud is installed: before that nothing
   of MangoHud's is written, and the next theme switch or login colors it.
 - **A color backup per file**, taken once before the first retint, under
@@ -250,5 +252,3 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/check.sh
 ## License
 
 MIT, see [LICENSE](LICENSE).
-
-What was checked in the last audit, and how to check it again: [AUDIT.md](AUDIT.md).

@@ -352,6 +352,13 @@ if command -v omarchy >/dev/null 2>&1; then
   omarchy plugin enable "$plugin_id" >/dev/null 2>&1 || true
 fi
 
-note "done — Appearance > Extenders > Game Overlay, or '$here/bin/omahud switcher'"
+# The command on your PATH, as the README uses it. A omahud link that isn't
+# ours is left alone.
+mkdir -p "$HOME/.local/bin"
+if [[ ! -e $HOME/.local/bin/omahud || $(readlink "$HOME/.local/bin/omahud") == "$here/bin/omahud" ]]; then
+  ln -sfn "$here/bin/omahud" "$HOME/.local/bin/omahud"
+fi
+
+note "done — Appearance > Extenders > Game Overlay, or 'omahud switcher'"
 note "colors only — MangoHud keeps its default layout, or yours"
 exit 0

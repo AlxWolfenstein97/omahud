@@ -147,6 +147,8 @@ longer story of the family.
 
 ### What it writes
 
+- **A link to `omahud`** in `~/.local/bin`, so the commands below work as
+  written. Uninstall removes it.
 - **Your `MangoHud.conf`:** color keys it already has are rewritten in place.
   The ones it lacks go into one marked block at the end
   (`# >>> omahud` … `# <<< omahud`). Metrics, position, font size and

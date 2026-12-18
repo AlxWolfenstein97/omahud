@@ -123,8 +123,8 @@ mkdir -p "$tmp/hudbin"; printf '#!/bin/sh\n' >"$tmp/hudbin/mangohud"; chmod +x "
 PATH="$tmp/hudbin:$PATH" "$here/bin/omahud" set fixture --quiet
 conf="$tmp/fresh/MangoHud.conf"
 [[ -f $conf ]] && pass "colors-only conf created" || bad "colors-only conf created"
-grep -qvE '^(#|$)|_color=' "$conf" \
-  && bad "colors-only conf holds layout ($(grep -vE '^(#|$)|_color=' "$conf" | head -1))" \
+grep -qvE '^(#|$)|_color=|^background_alpha=' "$conf" \
+  && bad "colors-only conf holds layout ($(grep -vE '^(#|$)|_color=|^background_alpha=' "$conf" | head -1))" \
   || pass "colors-only conf has no layout"
 grep -q '^gpu_color=00FF00' "$conf" && pass "fresh conf themed" || bad "fresh conf themed"
 "$here/bin/omahud" set fixture --quiet
@@ -207,6 +207,31 @@ label=$(grep -oE '"label": "[^"]+"' "$here/lib/omahud.py" | grep -v Extenders | 
 stale=$(grep -rhoE 'Extenders (→|>) [A-Za-z]+( [A-Z][a-z]+)?' "$here" --include=*.sh --include=*.md --include=*.py --include=*.qml \
   | sed -E 's/Extenders (→|>) //' | sort -u | grep -vxF "$label" || true)
 [[ -n $label && -z $stale ]] && pass "messages name the menu row \"$label\"" || bad "messages name the menu row \"$label\", not: ${stale//$'\n'/, }"
+
+# Light themes get a nearly solid panel (Omarchy's own light/dark rule), dark
+# ones MangoHud's default, and the light value keeps text at 4.5:1 over black.
+alpha=$(python3 - "$here" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1] + "/lib")
+import omahud as o, omakit
+from pathlib import Path
+d = Path(sys.argv[1]) / ".alpha-probe"
+out = []
+for name, bg, fg, extra in (("light", "#eff1f5", "#4c4f69", 'mode = "light"\n'), ("dark", "#1e1e2e", "#cdd6f4", "")):
+    d.mkdir(exist_ok=True)
+    (d / "colors.toml").write_text(f'{extra}background = "{bg}"\nforeground = "{fg}"\n')
+    o.theme_dir = lambda s, d=d: d
+    got = o.palette_from_theme("probe")["background_alpha"]
+    seen = omakit.mix("#000000", bg, float(got))
+    out.append(f"{name}={got}:{omakit.contrast_ratio(fg, seen):.1f}")
+    (d / "colors.toml").unlink(); d.rmdir()
+print(" ".join(out))
+PY
+)
+[[ $alpha == light=0.85:* && $alpha == *dark=0.5:* ]] && pass "light themes get a nearly solid panel ($alpha)" || bad "panel opacity by mode ($alpha)"
+c=${alpha#light=0.85:}; c=${c%% *}
+python3 -c "import sys; sys.exit(0 if float('$c') >= 4.5 else 1)" 2>/dev/null \
+  && pass "light text 4.5:1 over a black game" || bad "light text under 4.5:1 over a black game ($c)"
 
 # Without MangoHud nothing of MangoHud's is written.
 hud_out=$(env -u OMAHUD_MANGOHUD_CONF -u OMAHUD_HOME -u OMAHUD_STATE_DIR -u OMAHUD_CACHE_DIR HOME="$tmp/hudhome" python3 - "$here" <<'PY'

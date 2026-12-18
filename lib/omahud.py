@@ -113,6 +113,10 @@ COLOR_KEYS_SINGLE = (
     "network_color",
     "io_color",
     "horizontal_separator_color",
+    # How much of the game shows through the panel: part of its color. Light
+    # themes need it nearly solid, or their light base over a dark game turns
+    # mid-gray under their dark text.
+    "background_alpha",
 )
 COLOR_KEYS_TRIPLE = (
     "gpu_load_color",
@@ -186,12 +190,28 @@ def current_omahud_slug() -> str | None:
     return None
 
 
+def theme_mode(directory: Path, raw: dict[str, str]) -> str:
+    """light or dark, decided the way Omarchy decides it (omarchy-theme-color):
+    the mode key, then a light.mode file, then the background's brightness."""
+    mode = omakit.resolved_colors(directory / "colors.toml").get("mode", "")
+    if mode in ("light", "dark"):
+        return mode
+    mode = raw.get("mode", raw.get("theme_type", ""))
+    if mode in ("light", "dark"):
+        return mode
+    if (directory / "light.mode").is_file():
+        return "light"
+    r, g, b = omakit.hex_to_rgb(parse_hex(raw.get("background", ""), "#1a1b26"))
+    return "light" if r + g + b > 382 else "dark"
+
+
 def palette_from_theme(slug: str) -> dict[str, str]:
     """Map colors.toml → MangoHud color slots (RRGGBB, no '#')."""
     directory = theme_dir(slug)
     if directory is None:
         raise FileNotFoundError(f"theme not found or missing colors.toml: {slug}")
     raw = read_colors_toml(directory / "colors.toml")
+    light = theme_mode(directory, raw) == "light"
     bg = parse_hex(raw.get("background", ""), "#1a1b26")
     fg = parse_hex(raw.get("bright_foreground", raw.get("foreground", "")), "#c0caf5")
     accent = parse_hex(raw.get("accent", raw.get("blue", "")), "#7aa2f7")
@@ -226,6 +246,9 @@ def palette_from_theme(slug: str) -> dict[str, str]:
         "fps_color_change": ",".join(strip_hex(c) for c in (red, yellow, green)),
         "text_outline_color": strip_hex(parse_hex(raw.get("darker_background", raw.get("dark_background", "")), "#11111b")),
         "horizontal_separator_color": strip_hex(magenta),
+        # MangoHud's own 0.5 for dark themes. 0.85 keeps a light theme's text
+        # at 4.5:1 or better even over a black game.
+        "background_alpha": "0.85" if light else "0.5",
         # mockup helpers (with #)
         "_bg": bg,
         "_fg": fg,

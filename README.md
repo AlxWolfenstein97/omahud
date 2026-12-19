@@ -122,9 +122,13 @@ installed: OmaHud never installed it.
 
 ## Good to know
 
-- **Updating:** `omarchy plugin update` brings the newest version;
-  `omarchy update` doesn't update plugins. There's nothing to run after:
-  the shell reloads its plugins and OmaHud picks up from there.
+- **Updating:** `omarchy update` doesn't update plugins; `omarchy plugin
+  update` does. So none slips by, the end of `omarchy update` tells you
+  (in the terminal and as a notification) when OmaHud or my other plugins
+  have a newer version. It only looks, from a post-update hook at
+  `~/.config/omarchy/hooks/post-update.d/io.github.alxwolfenstein97.omahud-update-notice`.
+  After updating there's nothing to run: the shell reloads its plugins and
+  OmaHud picks up from there.
 - **The pictures show your own layout.** OmaHud reads which rows your
   `MangoHud.conf` turns on (GPU and CPU with or without temperatures, VRAM,
   RAM, FPS, frame time, the frametime graph) and in which corner, and draws

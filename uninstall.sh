@@ -13,6 +13,7 @@ for arg in "$@"; do
 done
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"$here/bin/oma-update-notice" --disarm io.github.alxwolfenstein97.omahud >/dev/null 2>&1 || true
 [[ $(readlink "$HOME/.local/bin/omahud" 2>/dev/null) == "$here/bin/omahud" ]] && rm -f "$HOME/.local/bin/omahud"
 plugin_id="io.github.alxwolfenstein97.omahud"
 hooks="$HOME/.config/omarchy/hooks/theme-set.d"

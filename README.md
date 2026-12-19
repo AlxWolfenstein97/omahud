@@ -122,6 +122,9 @@ installed: OmaHud never installed it.
 
 ## Good to know
 
+- **Updating:** `omarchy plugin update` brings the newest version;
+  `omarchy update` doesn't update plugins. There's nothing to run after:
+  the shell reloads its plugins and OmaHud picks up from there.
 - **The pictures show your own layout.** OmaHud reads which rows your
   `MangoHud.conf` turns on (GPU and CPU with or without temperatures, VRAM,
   RAM, FPS, frame time, the frametime graph) and in which corner, and draws

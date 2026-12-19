@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.alxwolfenstein97.omahud",
   "name": "OmaHud",
-  "version": "1.2.20",
+  "version": "1.2.21",
   "author": "AlxWolfenstein97",
   "license": "MIT",
   "description": "Appearance → Extenders → Game Overlay: Catppuccin-inspired MangoHud colors that work with every Omarchy theme, live in-game. Your layout stays.",

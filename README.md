@@ -255,6 +255,8 @@ omahud current              # the theme last applied
 bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/check.sh
 ```
 
+A weekly job also compares the Catppuccin files those checks use with Catppuccin's current MangoHud port (`tests/upstream.txt`), so a change on their side shows up on its own.
+
 ### Credits
 
 - [MangoHud](https://github.com/flightlessmango/MangoHud): the overlay and its

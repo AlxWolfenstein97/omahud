@@ -1174,7 +1174,7 @@ def cmd_uninstall_menu(_: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="omahud", description="OmaHud — MangoHud colors from any Omarchy theme")
+    parser = argparse.ArgumentParser(prog="omahud", description="OmaHud: MangoHud in your Omarchy theme's colors.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("list", help="List themes with colors.toml").set_defaults(func=cmd_list)

@@ -35,7 +35,8 @@ that too. Add `--yes` to answer yes to everything.
   same image picker as Theme and Background, with one picture per installed
   theme.
 - **Mix themes.** Pick a different theme there than your desktop's, and the
-  overlay keeps it when you change the desktop theme. Pick your desktop's own
+  overlay keeps it when you change the desktop theme. A light overlay can read
+  better over a bright game while your desktop stays dark. Pick your desktop's own
   theme again to follow it once more.
 
 ## Your own layout

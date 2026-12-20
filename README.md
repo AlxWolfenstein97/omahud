@@ -257,9 +257,6 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/check.sh
 
 ### Credits
 
-- [Asphalt Legends](https://github.com/AlxWolfenstein97/omarchy-asphalt-legends-theme)
-  first shipped a whole MangoHud file per theme and showed that wiping
-  people's layouts was the wrong shape; it points here now.
 - [MangoHud](https://github.com/flightlessmango/MangoHud): the overlay and its
   settings format.
 - [Omarchy](https://omarchy.org/): the theme pipeline, image picker and

@@ -1,0 +1,19 @@
+# From https://raw.githubusercontent.com/flightlessmango/MangoHud/v0.8.4/src/overlay_params.h
+background_color
+battery_color
+cpu_color
+cpu_load_color
+engine_color
+fps_color
+frametime_color
+gpu_color
+gpu_load_color
+horizontal_separator_color
+io_color
+media_player_color
+network_color
+ram_color
+text_color
+text_outline_color
+vram_color
+wine_color

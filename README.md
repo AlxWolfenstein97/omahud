@@ -256,7 +256,7 @@ omahud current              # the theme last applied
 bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/check.sh
 ```
 
-A weekly job also compares the Catppuccin files those checks use with Catppuccin's current MangoHud port (`tests/upstream.txt`), so a change on their side shows up on its own.
+A weekly job also compares the Catppuccin files those checks use with Catppuccin's current MangoHud port (`tests/upstream.txt`), so a change on their side shows up on its own. It also watches MangoHud itself: when a new MangoHud release adds or drops one of its color options (`tests/app-watch.txt`), the job fails so somebody looks.
 
 ### Credits
 

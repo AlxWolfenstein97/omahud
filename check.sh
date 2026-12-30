@@ -19,7 +19,7 @@ cat >"$tmp/.config/omarchy/themes/fixture/colors.toml" <<'EOF'
 background = "#111111"
 foreground = "#eeeeee"
 bright_foreground = "#ffffff"
-accent = "#4488ff"
+accent = "#4488ff"  # a note after the value
 red = "#ff0000"
 yellow = "#ffff00"
 orange = "#ff8800"

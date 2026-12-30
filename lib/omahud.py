@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -1109,6 +1110,8 @@ def cmd_set(args: argparse.Namespace) -> int:
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
+    if (paths()["state"] / "uninstalled").is_file():
+        return 0  # a theme switch that was waiting while OmaHud was uninstalled
     if off_note().is_file():
         if not args.quiet:
             note("off since `omahud clear`; `omahud follow` turns it on")
@@ -1130,9 +1133,8 @@ def cmd_follow(args: argparse.Namespace) -> int:
 
 def cmd_clear(args: argparse.Namespace) -> int:
     omakit.clear_pin(paths()["state"])
-    rc = restore_backup(quiet=bool(args.quiet))
     atomic_write(off_note(), "")
-    return rc
+    return restore_backup(quiet=bool(args.quiet))
 
 
 def cmd_preview(args: argparse.Namespace) -> int:
@@ -1236,10 +1238,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+WRITERS = (cmd_set, cmd_sync, cmd_follow, cmd_clear)
+
+
+def take_turns(func, args: argparse.Namespace) -> int:
+    """One backup, paint or restore at a time: a theme switch waits for a running command
+    and sees what it left, never a half-done one."""
+    state = paths()["state"]
+    state.mkdir(parents=True, exist_ok=True)
+    with open(state / "colors.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return int(func(args))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.func in WRITERS:
+            return take_turns(args.func, args)
         return int(args.func(args))
     except FileNotFoundError as exc:
         note(str(exc))

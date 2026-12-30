@@ -200,6 +200,20 @@ grep -q 'background_color=123456' "$hud_conf" && pass "a second clear keeps colo
 [[ $("$here/bin/omahud" current) == fixture ]] && ! grep -q 'background_color=123456' "$hud_conf" && pass "follow turns it on again" || bad "follow left it off"
 "$here/bin/omahud" clear --quiet
 grep -q 'background_color=123456' "$hud_conf" && pass "clear puts back the colors you had last" || bad "clear put back old colors"
+# Theme switches landing in the middle of a clear: the colors you had survive.
+raced=0
+for _ in {1..12}; do
+  "$here/bin/omahud" follow --quiet
+  "$here/bin/omahud" clear --quiet & "$here/bin/omahud-sync" --quiet & "$here/bin/omahud-sync" --quiet & "$here/bin/omahud" clear --quiet & "$here/bin/omahud-sync" --quiet &
+  wait
+  "$here/bin/omahud" clear --quiet
+  grep -q 'background_color=123456' "$hud_conf" && ! grep -q '>>> omahud' "$hud_conf" || { raced=1; break; }
+done
+(( raced )) && bad "a theme switch during clear lost your colors" || pass "theme switches during clear never cost your colors"
+flock "$OMAHUD_STATE_DIR/colors.lock" sleep 1 & sleep .2; t0=$(date +%s%N); "$here/bin/omahud-sync" --quiet; (( $(date +%s%N) - t0 > 500000000 )) \
+  && pass "a theme switch waits its turn" || bad "a theme switch doesn't wait its turn"
+wait
+printf 'gpu_stats\nbackground_color=123456\n' >"$hud_conf"
 "$here/bin/omahud" set nosuchtheme --quiet 2>/dev/null || true
 "$here/bin/omahud-sync" --quiet
 grep -q 'background_color=123456' "$hud_conf" && pass "a failed pick leaves it off" || bad "a failed pick turned it on"

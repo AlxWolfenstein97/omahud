@@ -240,6 +240,8 @@ needs it, then removes the plugin. Without `--yes` it asks about the package
 in the terminal. It leaves a small note at
 `~/.local/state/omarchy/omahud/uninstalled` that the next install reads and
 deletes; `wipe-all-family.sh --purge-tombstones` removes the notes too.
+Three tiny files the Extenders plugins share to take turns on the menu
+(`~/.local/state/omarchy/style-extenders/`) stay as well.
 
 `omarchy plugin disable` stops the shell service only: the theme-set hook
 keeps syncing colors until you uninstall.

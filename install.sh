@@ -339,8 +339,8 @@ fi
 # ----------------------------------------------------------- initial apply/sync
 if command -v omarchy >/dev/null 2>&1; then
   if (( ! quiet )) || { [[ ! -f $state/synced ]] && (( arm_theme_hook )); }; then
-    "$here/bin/omahud-sync" --quiet >/dev/null 2>&1
-    case $? in
+    rc=0; "$here/bin/omahud-sync" --quiet >/dev/null 2>&1 || rc=$?
+    case $rc in
       0) touch "$state/synced"; note "synced MangoHud colors to current Omarchy palette" ;;
       # No MangoHud yet: nothing written. Each login tries again until it's there.
       3) note "MangoHud isn't installed yet (Gaming Tools); it's colored at the next theme switch or login" ;;

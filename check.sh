@@ -230,6 +230,19 @@ PY
 )
 [[ $hud_out == none ]] && pass "no MangoHud, nothing of MangoHud's written" || bad "no MangoHud, but its files written ($hud_out)"
 
+# Installed before MangoHud is: the first sync says "not yet" (exit 3), and the
+# installer still has to finish, down to the command on your PATH.
+ih="$(mktemp -d)"; mkdir -p "$ih/plugin" "$ih/home" "$ih/bin" "$ih/run"
+cp -r "$here/." "$ih/plugin/"
+printf '#!/bin/sh\nexit 3\n' >"$ih/plugin/bin/omahud-sync"; chmod +x "$ih/plugin/bin/omahud-sync"
+printf '#!/bin/sh\nexit 0\n' | tee "$ih/bin/omarchy" "$ih/bin/omarchy-shell" "$ih/bin/omarchy-notification-send" "$ih/bin/sudo" "$ih/bin/systemctl" >/dev/null
+chmod +x "$ih"/bin/*
+mkdir -p "$ih/home/.local/state/omarchy/omahud"; touch "$ih/home/.local/state/omarchy/omahud/armed-theme-hook"
+rc=0; env -i HOME="$ih/home" USER=tester PATH="$ih/bin:/usr/bin:/bin" XDG_RUNTIME_DIR="$ih/run" \
+  bash "$ih/plugin/install.sh" --quiet </dev/null >"$ih/log" 2>&1 || rc=$?
+[[ $rc == 0 && -L $ih/home/.local/bin/omahud ]] && pass "installs fully before MangoHud is there" || bad "install stopped early without MangoHud (exit $rc)"
+rm -rf "$ih"
+
 if (( fail )); then
   echo "omahud check: FAILED"
   exit 1

@@ -337,6 +337,8 @@ if (( ! quiet )); then
 fi
 
 # ----------------------------------------------------------- initial apply/sync
+# Running the installer yourself turns it on again after `omahud clear`.
+(( quiet )) || rm -f "$state/off"
 if command -v omarchy >/dev/null 2>&1; then
   if (( ! quiet )) || { [[ ! -f $state/synced ]] && (( arm_theme_hook )); }; then
     rc=0; "$here/bin/omahud-sync" --quiet >/dev/null 2>&1 || rc=$?

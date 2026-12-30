@@ -348,7 +348,8 @@ def patch_mangohud_colors(
     if not conf.is_file() and fill_missing:
         created_marker().parent.mkdir(parents=True, exist_ok=True)
         atomic_write(created_marker(), str(conf.resolve()) + "\n")
-    backup_colors_once(conf, original)
+    if fill_missing:  # painting, not restoring; OmaHud's own block isn't yours
+        backup_colors_once(conf, strip_block(original))
     out: list[str] = []
     present: set[str] = set()
     replaced = 0
@@ -470,6 +471,12 @@ def restore_backup(*, quiet: bool = False) -> int:
             continue
         restored = _load_color_bak(bak) if bak else {}
         n, changed = patch_mangohud_colors(conf, restored, fill_missing=False)
+        # Your colors are back in the conf; turning it on again saves them afresh.
+        if bak:
+            bak.unlink(missing_ok=True)
+            bak.with_suffix(".path").unlink(missing_ok=True)
+        if conf == primary:
+            legacy.unlink(missing_ok=True)
         total += n
         any_changed = any_changed or changed
 
@@ -1084,9 +1091,16 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def off_note() -> Path:
+    """`omahud clear` holds through theme switches, until a theme is picked or
+    `omahud follow`."""
+    return paths()["state"] / "off"
+
+
 def cmd_set(args: argparse.Namespace) -> int:
     rc = apply_theme(args.theme, quiet=bool(args.quiet))
     if rc == 0:
+        off_note().unlink(missing_ok=True)
         pinned = omakit.record_pick(paths()["state"], slugify(args.theme), current_omarchy_slug())
         if not args.quiet:
             note(f"pinned to {slugify(args.theme)}; `omahud follow` follows the desktop again"
@@ -1095,6 +1109,10 @@ def cmd_set(args: argparse.Namespace) -> int:
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
+    if off_note().is_file():
+        if not args.quiet:
+            note("off since `omahud clear`; `omahud follow` turns it on")
+        return 0
     slug = omakit.sync_slug(paths()["state"], current_omarchy_slug(), lambda s: theme_dir(s) is not None)
     if not slug:
         note("no current Omarchy theme")
@@ -1103,6 +1121,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
 
 def cmd_follow(args: argparse.Namespace) -> int:
+    off_note().unlink(missing_ok=True)
     omakit.clear_pin(paths()["state"])
     if not args.quiet:
         note("following the desktop theme")
@@ -1111,7 +1130,9 @@ def cmd_follow(args: argparse.Namespace) -> int:
 
 def cmd_clear(args: argparse.Namespace) -> int:
     omakit.clear_pin(paths()["state"])
-    return restore_backup(quiet=bool(args.quiet))
+    rc = restore_backup(quiet=bool(args.quiet))
+    atomic_write(off_note(), "")
+    return rc
 
 
 def cmd_preview(args: argparse.Namespace) -> int:

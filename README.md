@@ -114,7 +114,8 @@ block if there is one, then start a game to see it.
 
 | You want to | Do this |
 |-------------|---------|
-| Put back the colors you had before OmaHud | `omahud clear` |
+| Put back the colors you had before OmaHud | `omahud clear`. It stays that way through theme switches |
+| Turn OmaHud back on | `omahud follow`, or pick a theme in the picker |
 | Remove OmaHud completely | `~/.config/omarchy/plugins/io.github.alxwolfenstein97.omahud/uninstall.sh --yes` |
 
 Removing it puts your old colors back first, and deletes the settings file
@@ -131,8 +132,8 @@ installed: OmaHud never installed it.
   `install.sh` asks first (`--yes` counts as yes); the quiet start-up never
   turns it on by itself, and it leaves alone any hook of that name it didn't
   write.
-  After updating there's nothing to run: the shell reloads its plugins and
-  OmaHud picks up from there.
+  After updating there's nothing to run: the next theme switch uses the new
+  version, and the menu entry and hook refresh at your next login.
 - **The pictures show your own layout.** OmaHud reads which rows your
   `MangoHud.conf` turns on (GPU and CPU with or without temperatures, VRAM,
   RAM, FPS, frame time, the frametime graph) and in which corner, and draws
@@ -175,7 +176,8 @@ tells the longer story.
   dark game too. With no file at all, OmaHud creates one holding
   only that block, but only once MangoHud is installed: before that nothing
   of MangoHud's is written, and the next theme switch or login colors it.
-- **A color backup per file**, taken once before the first retint, under
+- **A color backup per file**, taken before the first retint (and again
+  when you turn it back on after `omahud clear`), under
   `~/.local/state/omarchy/omahud/color-backups/`. `omahud clear`, uninstall
   and the family wipe restore from it.
 - **The Appearance menu entry**, between `// omahud:start` markers. Install
@@ -252,9 +254,9 @@ keeps syncing colors until you uninstall.
 omahud list                 # themes with a colors.toml
 omahud show tokyo-night     # the color keys a theme maps to
 omahud set tokyo-night      # pin the overlay to that theme
-omahud follow               # stop pinning, follow the desktop
+omahud follow               # stop pinning, follow the desktop (and on again)
 omahud sync                 # apply the pin, or the desktop's theme
-omahud clear                # restore pre-OmaHud colors, unpinned
+omahud clear                # off: your own colors back, until follow or a pick
 omahud preview              # draw every picture
 omahud switcher             # open the picker, print the chosen theme
 omahud current              # the theme last applied

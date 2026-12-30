@@ -94,9 +94,9 @@ if command -v omarchy >/dev/null 2>&1; then
 fi
 
 # Restore pre-OmaHud colors while per-config backups still exist (before state wipe).
-if [[ -d $state/color-backups ]] || [[ -f $state/colors.bak ]]; then
+if [[ -d $state/color-backups || -f $state/colors.bak || -f $state/current || -f $state/created-conf ]]; then
   "$here/bin/omahud" clear --quiet 2>/dev/null || true
-  note "restored MangoHud colors from per-config backup(s)"
+  note "took OmaHud's colors out of MangoHud.conf and put yours back"
 fi
 
 mkdir -p "$(dirname "$menu_lock")"

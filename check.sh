@@ -185,12 +185,43 @@ sed 's/^accent = .*/accent = "#33CC66"/' "$tmp/.config/omarchy/themes/fixture/co
 "$here/bin/omahud" set second --quiet
 "$here/bin/omahud" follow --quiet
 [[ ! -e $tmp/state/pin && $("$here/bin/omahud" current) == fixture ]] && pass "follow unpins and catches up" || bad "follow unpins and catches up"
+# `clear` is off: it holds through theme switches, until a pick or `follow`.
+hud_conf=$OMAHUD_MANGOHUD_CONF
+mkdir -p "${hud_conf%/*}"; printf 'gpu_stats\nbackground_color=000000\n' >"$hud_conf"
+"$here/bin/omahud" sync --quiet
+"$here/bin/omahud" clear --quiet
+cleared=$(cat "$hud_conf" 2>/dev/null)
+"$here/bin/omahud-sync" --quiet
+[[ $(cat "$hud_conf" 2>/dev/null) == "$cleared" ]] && pass "clear holds through a theme switch" || bad "a theme switch undid clear"
+printf 'gpu_stats\nbackground_color=123456\n' >"$hud_conf"
+"$here/bin/omahud" clear --quiet
+grep -q 'background_color=123456' "$hud_conf" && pass "a second clear keeps colors you set since" || bad "a second clear overwrote newer colors"
+"$here/bin/omahud" follow --quiet
+[[ $("$here/bin/omahud" current) == fixture ]] && ! grep -q 'background_color=123456' "$hud_conf" && pass "follow turns it on again" || bad "follow left it off"
+"$here/bin/omahud" clear --quiet
+grep -q 'background_color=123456' "$hud_conf" && pass "clear puts back the colors you had last" || bad "clear put back old colors"
+"$here/bin/omahud" set nosuchtheme --quiet 2>/dev/null || true
+"$here/bin/omahud-sync" --quiet
+grep -q 'background_color=123456' "$hud_conf" && pass "a failed pick leaves it off" || bad "a failed pick turned it on"
 "$here/bin/omahud" set second --quiet
+"$here/bin/omahud-sync" --quiet
+[[ $("$here/bin/omahud" current) == second ]] && pass "a pick turns it on again" || bad "a pick left it off"
 rm -r "$tmp/.config/omarchy/themes/second"
 "$here/bin/omahud" sync --quiet
 [[ ! -e $tmp/state/pin && $("$here/bin/omahud" current) == fixture ]] && pass "a removed pinned theme falls back to the desktop" || bad "a removed pinned theme falls back to the desktop"
 "$here/bin/omahud" set second --quiet 2>/dev/null || true
 [[ ! -e $tmp/state/pin ]] && pass "a failed set does not pin" || bad "a failed set does not pin"
+
+# Uninstall after a single paint of a conf that set no colors: nothing stays.
+uh="$tmp/unhome"; mkdir -p "$uh/bin" "$uh/.config/MangoHud"
+for c in omarchy omarchy-shell; do printf '#!/bin/sh\nexit 0\n' >"$uh/bin/$c"; chmod +x "$uh/bin/$c"; done
+printf 'gpu_stats\n' >"$uh/.config/MangoHud/MangoHud.conf"
+un() { env -u OMAHUD_MANGOHUD_CONF -u OMAHUD_HOME -u OMAHUD_STATE_DIR -u OMAHUD_CACHE_DIR -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME \
+  HOME="$uh" XDG_RUNTIME_DIR="$uh/run" PATH="$uh/bin:$PATH" "$@" </dev/null >/dev/null 2>&1; }
+mkdir -p "$uh/run" "$uh/.config/omarchy/themes"; cp -r "$tmp/.config/omarchy/themes/fixture" "$uh/.config/omarchy/themes/"
+un "$here/bin/omahud" set fixture; grep -q 'omahud' "$uh/.config/MangoHud/MangoHud.conf" || bad "uninstall test never painted"
+un bash "$here/uninstall.sh" --yes || true
+[[ $(cat "$uh/.config/MangoHud/MangoHud.conf") == gpu_stats ]] && pass "uninstall leaves no colors behind" || bad "uninstall left colors behind"
 
 # Your layout: the picker reads which rows MangoHud.conf turns on, and where.
 layout_out=$(python3 - "$here/lib" <<'PY'
